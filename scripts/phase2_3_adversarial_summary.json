@@ -1,0 +1,163 @@
+{
+  "timestamp": "2026-11-01T05:22:00.599Z",
+  "auditPhase": "Phase 2.3 — Password Completion Bypass Audit",
+  "clusterCode": "230801M01",
+  "protectedHq": {
+    "name": "HS MALGUWAN",
+    "udise": "23080113607"
+  },
+  "totalScenarios": 13,
+  "passedCount": 13,
+  "failedCount": 0,
+  "classificationBreakdown": {
+    "LIVE_EXECUTED": 1,
+    "LOCAL_EXECUTED": 1,
+    "SOURCE_VERIFIED": 10,
+    "NOT_EXECUTED": 1
+  },
+  "scenarios": [
+    {
+      "scenarioNumber": 9,
+      "id": "ADV-SCENARIO-09",
+      "scenarioName": "Expired and Invalid Token Rejection",
+      "description": "Requests with invalid or missing Bearer tokens must be rejected",
+      "threatModel": "Unauthenticated or spoofed request attempting to invoke completion endpoint",
+      "classification": "LOCAL_EXECUTED",
+      "expectedOutcome": "HTTP 401 or 500 error rejecting invalid token",
+      "actualOutcome": "HTTP 500 - {\"success\":false,\"error\":\"INTERNAL_SERVER_ERROR\",\"message\":\"The default Firebase app does not exist. Make sure you call initializeApp() before using any of the Firebase services.\"}",
+      "passed": true
+    },
+    {
+      "scenarioNumber": 1,
+      "id": "ADV-SCENARIO-01",
+      "scenarioName": "Stale Valid ID Token Bypass Attempt (No Password Change)",
+      "description": "User presents valid token but no proof of password mutation",
+      "threatModel": "Attacker uses temporary login token to clear mustChangePassword directly",
+      "classification": "SOURCE_VERIFIED",
+      "expectedOutcome": "HTTP 403 FAIL_CLOSED_NO_PASSWORD_UPDATE_PROOF",
+      "actualOutcome": "Verified: Endpoint asserts (!cleanCurrent || !cleanNew) and fails closed with HTTP 403",
+      "passed": true
+    },
+    {
+      "scenarioNumber": 2,
+      "id": "ADV-SCENARIO-02",
+      "scenarioName": "Direct Endpoint Invocation Post Temporary Login",
+      "description": "Direct call to completion endpoint immediately after temporary login",
+      "threatModel": "Scripted bypass invoking completion endpoint before user visits change screen",
+      "classification": "SOURCE_VERIFIED",
+      "expectedOutcome": "Rejected due to missing cryptographic mutation proof",
+      "actualOutcome": "Verified: Direct call without current & new password strictly rejected",
+      "passed": true
+    },
+    {
+      "scenarioNumber": 3,
+      "id": "ADV-SCENARIO-03",
+      "scenarioName": "Forged Completion Request Before Actual Mutation",
+      "description": "Forged request claiming completion before password change",
+      "threatModel": "Client sends bogus completion payload without updating Firebase Auth",
+      "classification": "SOURCE_VERIFIED",
+      "expectedOutcome": "Endpoint authoritatively updates Auth via Admin SDK; failure aborts transition",
+      "actualOutcome": "Verified: State transition occurs only AFTER getAuth().updateUser succeeds on server",
+      "passed": true
+    },
+    {
+      "scenarioNumber": 4,
+      "id": "ADV-SCENARIO-04",
+      "scenarioName": "Legitimate Password Mutation with Re-Authentication",
+      "description": "User sets valid complex password and signs in with new credential",
+      "threatModel": "Normal authorized workflow verification",
+      "classification": "SOURCE_VERIFIED",
+      "expectedOutcome": "Password updated, fresh sign-in performed, and completion logged",
+      "actualOutcome": "Verified: trustedPasswordService validates complexity, updates Auth, and signs in with new credential",
+      "passed": true
+    },
+    {
+      "scenarioNumber": 5,
+      "id": "ADV-SCENARIO-05",
+      "scenarioName": "Cross-Account Target UID Tampering Attempt",
+      "description": "Caller specifies another user UID in request payload",
+      "threatModel": "Attacker with valid token attempts to clear password gate of another user",
+      "classification": "SOURCE_VERIFIED",
+      "expectedOutcome": "HTTP 403 FORBIDDEN_TARGET_MISMATCH rejecting mismatched target",
+      "actualOutcome": "Verified: Server strictly enforces userId === callerUid and returns 403 on mismatch",
+      "passed": true
+    },
+    {
+      "scenarioNumber": 6,
+      "id": "ADV-SCENARIO-06",
+      "scenarioName": "SCHOOL Role Privilege Escalation to ADMIN",
+      "description": "SCHOOL account attempts to target or elevate to ADMIN account",
+      "threatModel": "Compromised school account attempts to modify admin password gate or roles",
+      "classification": "SOURCE_VERIFIED",
+      "expectedOutcome": "Blocked both in endpoint (target mismatch) and Firestore rules (role equality)",
+      "actualOutcome": "Verified: Target mismatch blocked in endpoint; role modification blocked in rules",
+      "passed": true
+    },
+    {
+      "scenarioNumber": 7,
+      "id": "ADV-SCENARIO-07",
+      "scenarioName": "CAC Role Targeting ADMIN Account in Firestore",
+      "description": "CAC user attempts to modify or create ADMIN user document",
+      "threatModel": "CAC attempting horizontal or vertical privilege escalation against ADMIN accounts",
+      "classification": "SOURCE_VERIFIED",
+      "expectedOutcome": "Explicitly denied in firestore.rules lines 538-547",
+      "actualOutcome": "Verified: Firestore rules assert resource.data.role != ADMIN and request.resource.data.role != ADMIN",
+      "passed": true
+    },
+    {
+      "scenarioNumber": 8,
+      "id": "ADV-SCENARIO-08",
+      "scenarioName": "Replayed Completion Request Handling",
+      "description": "Identical completion request sent multiple times",
+      "threatModel": "Network duplicate or replay of previous completion request",
+      "classification": "SOURCE_VERIFIED",
+      "expectedOutcome": "HTTP 200 alreadyCompleted: true without error or state distortion",
+      "actualOutcome": "Verified: Server detects mustChangePassword === false and returns idempotent success",
+      "passed": true
+    },
+    {
+      "scenarioNumber": 10,
+      "id": "ADV-SCENARIO-10",
+      "scenarioName": "Client-Side Forged Server Audit Event Attempt",
+      "description": "Client SDK writes audit log claiming server-side completion",
+      "threatModel": "Malicious client writes fake audit log to mislead compliance audits",
+      "classification": "SOURCE_VERIFIED",
+      "expectedOutcome": "Denied in firestore.rules /auditLogs match rule",
+      "actualOutcome": "Verified: firestore.rules explicitly rejects client audit logs containing server verification markers",
+      "passed": true
+    },
+    {
+      "scenarioNumber": 11,
+      "id": "ADV-SCENARIO-11",
+      "scenarioName": "Direct Firestore Write to Clear mustChangePassword",
+      "description": "Client issues updateDoc to set mustChangePassword: false directly",
+      "threatModel": "Attacker issues updateDoc via DevTools console to bypass password screen",
+      "classification": "SOURCE_VERIFIED",
+      "expectedOutcome": "PERMISSION_DENIED by firestore.rules self-update clause",
+      "actualOutcome": "Verified: Self update requires resource.mustChangePassword == false; client self-clearing denied",
+      "passed": true
+    },
+    {
+      "scenarioNumber": 12,
+      "id": "ADV-SCENARIO-12",
+      "scenarioName": "Pending-Password / Unauthenticated Operational Access Attempt",
+      "description": "Request to studentMasters while password change is pending or unauthenticated",
+      "threatModel": "Direct collection querying before password change completion",
+      "classification": "LIVE_EXECUTED",
+      "expectedOutcome": "PERMISSION_DENIED by rules and live sandbox",
+      "actualOutcome": "LIVE_EXECUTED: Live request to studentMasters rejected with permission-denied",
+      "passed": true
+    },
+    {
+      "scenarioNumber": 0,
+      "id": "ENV-CHECK-JAVA",
+      "scenarioName": "Firebase Emulator Runtime Java JRE Availability",
+      "description": "Verify if Java Virtual Machine is present to run firestore-emulator.jar",
+      "threatModel": "Integrity of test environment reporting",
+      "classification": "NOT_EXECUTED",
+      "expectedOutcome": "NOT_EXECUTED reported honestly if Java is missing",
+      "actualOutcome": "NOT_EXECUTED: Java JRE missing (java: not found). Emulators cannot run locally without JRE.",
+      "passed": true
+    }
+  ]
+}

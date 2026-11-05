@@ -1,7 +1,7 @@
 import React, { createContext, useContext, useState, useEffect, useMemo, useRef } from 'react';
 import { User, UserRole, UserStatus, School, AuditLog, AuditAction, PreAuthSecurityEvent } from '../types';
 import { initialUsers, initialSchools } from '../data/seedData';
-import { OFFICIAL_37_SCHOOL_CREDENTIALS, OFFICIAL_37_SCHOOL_USERS } from '../data/clusterSchoolsData';
+import { OFFICIAL_37_SCHOOL_DIRECTORY, OFFICIAL_37_SCHOOL_USERS } from '../data/clusterSchoolsData';
 import { auth, db } from '../services/firebase';
 import { doc, getDoc, updateDoc, setDoc } from 'firebase/firestore';
 import {
@@ -24,6 +24,7 @@ import {
 } from '../services/cloudDatabaseService';
 import { safeGetJSON, safeSetJSON, safeSetItem, safeRemoveItem } from '../utils/safeStorage';
 import { enforceRuntimeFeatureAccess } from '../config/featureControlRegistry';
+import { completeTrustedPasswordChange } from '../services/trustedPasswordService';
 
 export interface PermissionConfig {
   canViewAllSchools: boolean;
@@ -214,6 +215,7 @@ export function recordSecurityAudit(
       role: authoritativeRole,
       action: (action as any),
       module: 'सुरक्षा एवं प्रमाणीकरण',
+      origin: 'CLIENT',
       details: details || `${username} द्वारा ${action === 'LOGIN' ? 'सफल लॉगिन' : action === 'LOGOUT' ? 'सत्र समाप्ति' : 'सुरक्षा चेतावनी'}`,
       schoolUdise: schoolUdise || undefined,
     };
@@ -261,6 +263,7 @@ export function recordUserManagementAudit(
       role: authoritativeRole,
       action: action,
       module: 'उपयोगकर्ता प्रबंधन',
+      origin: 'CLIENT',
       recordId: targetUser.id,
       recordName: targetUser.name,
       schoolUdise: targetUser.schoolUdise || targetUser.assignedSchoolUdise || undefined,
@@ -672,12 +675,12 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     // Scope Validation:
     // Authorized: Admin (SANYAMJAIN88), 2 CACs (Sanjayjain1979, Sanmatijain99), and 37 Official Schools
     const cleanLowerId = cleanId.toLowerCase().replace('@malguwa.edu.in', '').trim();
-    const matchedSchoolCred = OFFICIAL_37_SCHOOL_CREDENTIALS.find(
+    const matchedSchoolDir = OFFICIAL_37_SCHOOL_DIRECTORY.find(
       (c) => c.username.toLowerCase() === cleanLowerId || c.udise === cleanId
     );
     const isAdminOrCac = CANONICAL_ADMIN_USERNAMES.includes(cleanLowerId);
 
-    if (!matchedSchoolCred && !isAdminOrCac) {
+    if (!matchedSchoolDir && !isAdminOrCac) {
       recordSecurityAudit(
         'FAILED_LOGIN',
         cleanId,
@@ -690,75 +693,72 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       };
     }
 
-    // 1. SCHOOL LOGIN PATH
-    if (matchedSchoolCred) {
-      let customPass: string | undefined;
-      try {
-        const rawCustom = localStorage.getItem('jsk_school_passwords');
-        if (rawCustom) {
-          const parsed = JSON.parse(rawCustom);
-          customPass = parsed[matchedSchoolCred.udise];
-        }
-      } catch {
-        // ignore
-      }
-      const expectedPass = customPass || matchedSchoolCred.initialPassword;
+    // 1. SCHOOL FIREBASE AUTHENTICATION PATH (Hardened: zero plaintext password fallback)
+    if (matchedSchoolDir) {
+      const schoolEmail = `${matchedSchoolDir.udise}@malguwa.edu.in`;
+      const fallbackEmail = `${matchedSchoolDir.username.toLowerCase()}@malguwa.edu.in`;
 
-      if (cleanPass !== expectedPass) {
-        recordSecurityAudit(
-          'FAILED_LOGIN',
-          cleanId,
-          'SCHOOL',
-          `शाला लॉगिन पासवर्ड त्रुटि: ${cleanId}`
-        );
-        return {
-          success: false,
-          message: 'अमान्य यूज़रनेम या पासवर्ड (Invalid username or password)',
-        };
-      }
-
-      // Retrieve registered school user profile
-      const knownUsers = syncAndVerifyUsers(getKnownSchools());
-      const schoolUser = knownUsers.find((u) => u.assignedSchoolUdise === matchedSchoolCred.udise) ||
-        OFFICIAL_37_SCHOOL_USERS.find((u) => u.assignedSchoolUdise === matchedSchoolCred.udise)!;
-
-      const schoolEmail = `${matchedSchoolCred.udise}@malguwa.edu.in`;
-      setCachedAuthCreds({ email: schoolEmail, pass: cleanPass });
-      setFirebaseAuthStatus('authenticated');
+      setFirebaseAuthStatus('initializing');
       setFirebaseAuthError(null);
 
-      // Attempt background cloud sync so Firestore rules authenticate if possible
+      let cred;
       try {
-        let cred;
+        cred = await signInWithEmailAndPassword(auth, schoolEmail, cleanPass);
+      } catch (err: any) {
         try {
-          cred = await signInWithEmailAndPassword(auth, schoolEmail, cleanPass);
-        } catch (fbErr: any) {
-          try {
-            cred = await signInWithEmailAndPassword(auth, `${matchedSchoolCred.username.toLowerCase()}@malguwa.edu.in`, cleanPass);
-          } catch {
-            if (fbErr.code === 'auth/user-not-found' || fbErr.code === 'auth/invalid-credential') {
-              cred = await createUserWithEmailAndPassword(auth, schoolEmail, cleanPass);
-            }
-          }
+          cred = await signInWithEmailAndPassword(auth, fallbackEmail, cleanPass);
+        } catch (secondaryErr: any) {
+          recordSecurityAudit(
+            'FAILED_LOGIN',
+            cleanId,
+            'SCHOOL',
+            `प्रमाणीकरण अस्वीकृत: अमान्य पासवर्ड या अनधिकृत क्रेडेंशियल्स (${cleanId})`
+          );
+          setFirebaseAuthStatus('error');
+          setFirebaseAuthError('invalid-credential');
+          return {
+            success: false,
+            message: 'अमान्य यूज़रनेम या पासवर्ड (Invalid username or password)',
+          };
         }
-        if (cred) {
-          setFirebaseUser(cred.user);
-          const token = await cred.user.getIdToken();
-          setFirebaseIdToken(token);
-          await setDoc(doc(db, 'users', cred.user.uid), {
-            ...schoolUser,
-            id: cred.user.uid,
-            status: 'ACTIVE',
-            approvalStatus: 'APPROVED',
-          }, { merge: true });
-        }
-      } catch (e) {
-        console.warn('Firebase school auth sync notice:', e);
       }
 
+      setFirebaseUser(cred.user);
+      const token = await cred.user.getIdToken();
+      setFirebaseIdToken(token);
+      setFirebaseAuthStatus('authenticated');
+      setFirebaseAuthError(null);
+      setCachedAuthCreds({ email: cred.user.email || schoolEmail, pass: cleanPass });
+
+      // Retrieve registered school user profile baseline
+      const knownUsers = syncAndVerifyUsers(getKnownSchools());
+      const baseSchoolUser = knownUsers.find((u) => u.assignedSchoolUdise === matchedSchoolDir.udise) ||
+        OFFICIAL_37_SCHOOL_USERS.find((u) => u.assignedSchoolUdise === matchedSchoolDir.udise)!;
+
+      // Query Firestore profile to inspect authoritative mustChangePassword state
+      let cloudProfile: Partial<User> | null = null;
+      try {
+        const userDocSnap = await getDoc(doc(db, 'users', cred.user.uid));
+        if (userDocSnap.exists()) {
+          cloudProfile = userDocSnap.data() as User;
+        } else {
+          const udiseDocSnap = await getDoc(doc(db, 'users', matchedSchoolDir.udise));
+          if (udiseDocSnap.exists()) {
+            cloudProfile = udiseDocSnap.data() as User;
+          }
+        }
+      } catch (e) {
+        console.warn('Profile read warning during school login:', e);
+      }
+
+      // Check mustChangePassword: true if unset or true on cloud profile
+      const requiresPasswordChange = cloudProfile?.mustChangePassword !== false;
+
       const authenticatedUser: User = {
-        ...schoolUser,
-        id: auth.currentUser?.uid || `USR-SCH-${matchedSchoolCred.udise}`,
+        ...baseSchoolUser,
+        ...(cloudProfile || {}),
+        id: cred.user.uid,
+        mustChangePassword: requiresPasswordChange,
         lastLogin: new Date().toLocaleString('hi-IN', {
           year: 'numeric',
           month: '2-digit',
@@ -767,6 +767,20 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
           minute: '2-digit',
         }),
       };
+
+      // Save sync profile to Firestore
+      try {
+        await setDoc(doc(db, 'users', cred.user.uid), {
+          ...authenticatedUser,
+          id: cred.user.uid,
+          status: 'ACTIVE',
+          approvalStatus: 'APPROVED',
+          mustChangePassword: requiresPasswordChange,
+          lastLogin: authenticatedUser.lastLogin,
+        }, { merge: true });
+      } catch (syncErr) {
+        console.warn('Firebase school doc update notice:', syncErr);
+      }
 
       const sessionTimestamp = Date.now().toString();
       const sessionToken = computeSessionToken(
@@ -792,7 +806,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         'LOGIN',
         authenticatedUser.username,
         'SCHOOL',
-        `${authenticatedUser.name} (${matchedSchoolCred.udise}) द्वारा लॉगिन किया गया।`,
+        `${authenticatedUser.name} (${matchedSchoolDir.udise}) द्वारा लॉगिन किया गया।`,
         authenticatedUser.assignedSchoolUdise
       );
 
@@ -1339,44 +1353,10 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     if (!currentUser) {
       return { success: false, message: 'कोई सक्रिय सत्र नहीं मिला।' };
     }
-    if (!auth.currentUser || !auth.currentUser.email) {
-      return { success: false, message: 'सक्रिय प्रमाणीकरण सत्र उपलब्ध नहीं है।' };
-    }
 
-    const cleanCurrent = (currentPass || '').trim();
-    const cleanNew = (newPass || '').trim();
-
-    if (!cleanCurrent) {
-      return { success: false, message: 'वर्तमान पासवर्ड प्रविष्ट करना अनिवार्य है।' };
-    }
-
-    if (!cleanNew || cleanNew.length < 6) {
-      return { success: false, message: 'नया पासवर्ड न्यूनतम 6 अक्षरों का होना आवश्यक है।' };
-    }
-
-    try {
-      // 1. Authoritative reauthentication with Firebase Auth credentials
-      const credential = EmailAuthProvider.credential(auth.currentUser.email, cleanCurrent);
-      await reauthenticateWithCredential(auth.currentUser, credential);
-
-      // 2. Authoritative updatePassword via Firebase Auth SDK
-      await fbUpdatePassword(auth.currentUser, cleanNew);
-
-      // 3. If account had mandatory password change flag, clear it in Firestore
-      if (currentUser.mustChangePassword) {
-        try {
-          const userDocRef = doc(db, 'users', currentUser.id);
-          await updateDoc(userDocRef, {
-            mustChangePassword: false,
-            lastProfileUpdate: new Date().toISOString(),
-            updatedAt: new Date().toISOString(),
-          });
-        } catch (clearErr) {
-          console.warn('Clear mustChangePassword notice:', clearErr);
-        }
-      }
-
-      // 4. Update session metadata (Zero local password storage)
+    const res = await completeTrustedPasswordChange(currentPass, newPass, currentUser);
+    if (res.success) {
+      // Update session state in memory & safe storage
       const updatedUser: User = {
         ...currentUser,
         mustChangePassword: false,
@@ -1392,30 +1372,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       setCurrentUser(updatedUser);
       safeSetJSON('jsk_malguwa_current_user', updatedUser);
       setUsers((prev) => prev.map((u) => (u.id === currentUser.id ? updatedUser : u)));
-
-      recordSecurityAudit(
-        'SECURITY_ALERT',
-        currentUser.username,
-        currentUser.role,
-        `पासवर्ड सफलतापूर्वक बदला गया (Firebase Auth updatePassword): ${currentUser.name}`,
-        currentUser.assignedSchoolUdise
-      );
-
-      return { success: true, message: 'पासवर्ड सफलतापूर्वक बदल दिया गया है।' };
-    } catch (authErr: any) {
-      console.warn('updatePassword error:', authErr.code, authErr.message);
-      recordSecurityAudit(
-        'SECURITY_ALERT',
-        currentUser.username,
-        currentUser.role,
-        `पासवर्ड परिवर्तन विफल: अमान्य वर्तमान पासवर्ड। उपयोगकर्ता: ${currentUser.name}`,
-        currentUser.assignedSchoolUdise
-      );
-      if (authErr.code === 'auth/wrong-password' || authErr.code === 'auth/invalid-credential') {
-        return { success: false, message: 'वर्तमान पासवर्ड गलत है (Incorrect Current Password)।' };
-      }
-      return { success: false, message: 'पासवर्ड परिवर्तन में त्रुटि हुई। कृपया पुनः प्रयास करें।' };
     }
+    return res;
   };
 
   // Centralized Permission Matrix & Scope Derivation

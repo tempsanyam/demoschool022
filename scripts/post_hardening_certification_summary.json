@@ -1,0 +1,278 @@
+{
+  "timestamp": "2026-11-02T09:28:34.905Z",
+  "clusterCode": "230801M01",
+  "protectedHq": {
+    "udise": "23080113607",
+    "name": "HS MALGUWAN",
+    "status": "PASS"
+  },
+  "totalOfficialSchools": 37,
+  "verifiedPassingSchools": 37,
+  "zeroPlaintextInDatabase": true,
+  "adminAuthentication": {
+    "email": "sanyam.admin@malguwa.edu.in",
+    "role": "ADMIN",
+    "status": "PASS"
+  },
+  "schoolMatrix": [
+    {
+      "sr": 1,
+      "udise": "23080100303",
+      "schoolName": "HS HIRAPUR",
+      "status": "PASS",
+      "mustChangePassword": "ENFORCED"
+    },
+    {
+      "sr": 2,
+      "udise": "23080110701",
+      "schoolName": "PS JANAKPUR",
+      "status": "PASS",
+      "mustChangePassword": "ENFORCED"
+    },
+    {
+      "sr": 3,
+      "udise": "23080110702",
+      "schoolName": "PS KACHHIYAT",
+      "status": "PASS",
+      "mustChangePassword": "ENFORCED"
+    },
+    {
+      "sr": 4,
+      "udise": "23080111001",
+      "schoolName": "PS PATTIGANESHJU",
+      "status": "PASS",
+      "mustChangePassword": "ENFORCED"
+    },
+    {
+      "sr": 5,
+      "udise": "23080111102",
+      "schoolName": "MS DUBDEI",
+      "status": "PASS",
+      "mustChangePassword": "ENFORCED"
+    },
+    {
+      "sr": 6,
+      "udise": "23080111201",
+      "schoolName": "PS KHAJRAR",
+      "status": "PASS",
+      "mustChangePassword": "ENFORCED"
+    },
+    {
+      "sr": 7,
+      "udise": "23080111202",
+      "schoolName": "MS KHAJRAR",
+      "status": "PASS",
+      "mustChangePassword": "ENFORCED"
+    },
+    {
+      "sr": 8,
+      "udise": "23080111301",
+      "schoolName": "PS PATTI BALWANTSINGH",
+      "status": "PASS",
+      "mustChangePassword": "ENFORCED"
+    },
+    {
+      "sr": 9,
+      "udise": "23080111302",
+      "schoolName": "PS PURAINIYA",
+      "status": "PASS",
+      "mustChangePassword": "ENFORCED"
+    },
+    {
+      "sr": 10,
+      "udise": "23080111404",
+      "schoolName": "MS HIRAPUR",
+      "status": "PASS",
+      "mustChangePassword": "ENFORCED"
+    },
+    {
+      "sr": 11,
+      "udise": "23080111405",
+      "schoolName": "PS PURA KHERA HIRAPUR",
+      "status": "PASS",
+      "mustChangePassword": "ENFORCED"
+    },
+    {
+      "sr": 12,
+      "udise": "23080111406",
+      "schoolName": "PS TURKA",
+      "status": "PASS",
+      "mustChangePassword": "ENFORCED"
+    },
+    {
+      "sr": 13,
+      "udise": "23080111408",
+      "schoolName": "PS DIGORA",
+      "status": "PASS",
+      "mustChangePassword": "ENFORCED"
+    },
+    {
+      "sr": 14,
+      "udise": "23080111603",
+      "schoolName": "MS SARKAR",
+      "status": "PASS",
+      "mustChangePassword": "ENFORCED"
+    },
+    {
+      "sr": 15,
+      "udise": "23080111702",
+      "schoolName": "MS BANPURA BUZURG",
+      "status": "PASS",
+      "mustChangePassword": "ENFORCED"
+    },
+    {
+      "sr": 16,
+      "udise": "23080111703",
+      "schoolName": "PS PURUWA",
+      "status": "PASS",
+      "mustChangePassword": "ENFORCED"
+    },
+    {
+      "sr": 17,
+      "udise": "23080111801",
+      "schoolName": "PS BAR",
+      "status": "PASS",
+      "mustChangePassword": "ENFORCED"
+    },
+    {
+      "sr": 18,
+      "udise": "23080111902",
+      "schoolName": "MS VARME",
+      "status": "PASS",
+      "mustChangePassword": "ENFORCED"
+    },
+    {
+      "sr": 19,
+      "udise": "23080113101",
+      "schoolName": "PS DARGUWAN JAGIR",
+      "status": "PASS",
+      "mustChangePassword": "ENFORCED"
+    },
+    {
+      "sr": 20,
+      "udise": "23080113102",
+      "schoolName": "PS DHIMROLA",
+      "status": "PASS",
+      "mustChangePassword": "ENFORCED"
+    },
+    {
+      "sr": 21,
+      "udise": "23080113103",
+      "schoolName": "PS HB DARGUWAN JAGIR",
+      "status": "PASS",
+      "mustChangePassword": "ENFORCED"
+    },
+    {
+      "sr": 22,
+      "udise": "23080113104",
+      "schoolName": "GHS DARGUWAN",
+      "status": "PASS",
+      "mustChangePassword": "ENFORCED"
+    },
+    {
+      "sr": 23,
+      "udise": "23080113203",
+      "schoolName": "PS BANDHIYANPURA",
+      "status": "PASS",
+      "mustChangePassword": "ENFORCED"
+    },
+    {
+      "sr": 24,
+      "udise": "23080113301",
+      "schoolName": "PS KACHHIYA KHERA",
+      "status": "PASS",
+      "mustChangePassword": "ENFORCED"
+    },
+    {
+      "sr": 25,
+      "udise": "23080113302",
+      "schoolName": "MS KACHHIYA KHERA",
+      "status": "PASS",
+      "mustChangePassword": "ENFORCED"
+    },
+    {
+      "sr": 26,
+      "udise": "23080113401",
+      "schoolName": "PS MAUNE KA KHERA",
+      "status": "PASS",
+      "mustChangePassword": "ENFORCED"
+    },
+    {
+      "sr": 27,
+      "udise": "23080113402",
+      "schoolName": "MS MAUNE KA KHERA",
+      "status": "PASS",
+      "mustChangePassword": "ENFORCED"
+    },
+    {
+      "sr": 28,
+      "udise": "23080113403",
+      "schoolName": "PS BASENDU",
+      "status": "PASS",
+      "mustChangePassword": "ENFORCED"
+    },
+    {
+      "sr": 29,
+      "udise": "23080113602",
+      "schoolName": "MS MALGUWAN",
+      "status": "PASS",
+      "mustChangePassword": "ENFORCED"
+    },
+    {
+      "sr": 30,
+      "udise": "23080113603",
+      "schoolName": "PS DHUVYA",
+      "status": "PASS",
+      "mustChangePassword": "ENFORCED"
+    },
+    {
+      "sr": 31,
+      "udise": "23080113605",
+      "schoolName": "PS DHIMARWAN",
+      "status": "PASS",
+      "mustChangePassword": "ENFORCED"
+    },
+    {
+      "sr": 32,
+      "udise": "23080113606",
+      "schoolName": "PS MAGORIYA",
+      "status": "PASS",
+      "mustChangePassword": "ENFORCED"
+    },
+    {
+      "sr": 33,
+      "udise": "23080113607",
+      "schoolName": "HS MALGUWAN",
+      "status": "PASS",
+      "mustChangePassword": "ENFORCED"
+    },
+    {
+      "sr": 34,
+      "udise": "23080113701",
+      "schoolName": "PS GARROLI",
+      "status": "PASS",
+      "mustChangePassword": "ENFORCED"
+    },
+    {
+      "sr": 35,
+      "udise": "23080115206",
+      "schoolName": "PRI MAA SARASWATI GM MALGUWAN",
+      "status": "PASS",
+      "mustChangePassword": "ENFORCED"
+    },
+    {
+      "sr": 36,
+      "udise": "23080115210",
+      "schoolName": "PRI VEERANGANA AWANTI KUDILA",
+      "status": "PASS",
+      "mustChangePassword": "ENFORCED"
+    },
+    {
+      "sr": 37,
+      "udise": "23084101366",
+      "schoolName": "SARSWATI SHISHU MANDIR BANPURA BUJURG",
+      "status": "PASS",
+      "mustChangePassword": "ENFORCED"
+    }
+  ]
+}

@@ -1,7 +1,7 @@
 import {
   CLUSTER_37_SCHOOLS,
   OFFICIAL_37_SCHOOL_USERS,
-  OFFICIAL_37_SCHOOL_CREDENTIALS,
+  OFFICIAL_37_SCHOOL_DIRECTORY,
 } from './clusterSchoolsData';
 import {
   School,

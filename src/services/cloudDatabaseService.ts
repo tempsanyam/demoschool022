@@ -1246,7 +1246,11 @@ export async function syncAuditLogToCloud(log: AuditLog): Promise<void> {
   const path = 'auditLogs';
   try {
     const docRef = doc(db, path, log.id);
-    await setDoc(docRef, sanitizeDoc(log), { merge: false });
+    const clientLog = {
+      ...log,
+      origin: 'CLIENT',
+    };
+    await setDoc(docRef, sanitizeDoc(clientLog), { merge: false });
   } catch (error) {
     handleFirestoreError(error, OperationType.WRITE, `${path}/${log.id}`);
   }

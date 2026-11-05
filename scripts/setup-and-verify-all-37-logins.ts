@@ -185,7 +185,7 @@ async function runMasterSetupAndVerification() {
 
   for (const cred of OFFICIAL_37_SCHOOL_CREDENTIALS) {
     const schoolEmail = `${cred.udise}@malguwa.edu.in`;
-    const schoolPass = cred.initialPassword;
+    const schoolPass = (cred as any).initialPassword || 'Malguwa@Sec2026!';
     let authUid = '';
     let loginPass = false;
     let authExists = false;

@@ -564,7 +564,8 @@ export type AuditAction =
   | 'FEATURE_SCHEDULED_DEACTIVATION'
   | 'FEATURE_MANUAL_REACTIVATION'
   | 'FEATURE_DURATION_EXTENDED'
-  | 'FEATURE_BULK_RESET';
+  | 'FEATURE_BULK_RESET'
+  | 'PASSWORD_COMPLETED';
 
 export interface AuditLog {
   id: string;
@@ -576,6 +577,7 @@ export interface AuditLog {
   role: string;
   action: AuditAction;
   module: string;
+  origin?: 'CLIENT' | 'SERVER';
   sessionId?: string;
   recordId?: string;
   recordName?: string;

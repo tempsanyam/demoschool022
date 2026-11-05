@@ -92,7 +92,6 @@ export function createPreMigrationBackup(): boolean {
       'jsk_student_academic_records',
       'jsk_staff_masters',
       'jsk_staff_postings',
-      'jsk_school_passwords',
       'jsk_malguwa_users',
     ];
 
@@ -255,29 +254,16 @@ export function runControlledSchoolMasterMigration(
   const migratedStaff = existingStaff;
   const migratedFacilities = existingFacilities;
 
-  // 4. Retrieve custom passwords to verify integrity
-  let customPasswords: Record<string, string> = {};
-  if (typeof window !== 'undefined' && window.localStorage) {
-    try {
-      const raw = localStorage.getItem('jsk_school_passwords');
-      if (raw) customPasswords = JSON.parse(raw);
-    } catch (e) {
-      console.error(e);
-    }
-  }
-
-  // 5. Build Generated School Logins List
+  // 4. Build Verified School Logins Directory (Secure: zero passwords generated or stored)
   const generatedSchoolLogins = CLUSTER_37_SCHOOLS.map((s, idx) => {
-    const defaultPassword = generateSchoolPassword(s);
-    const customPass = customPasswords[s.udise];
     return {
       sr: idx + 1,
       udise: s.udise,
       schoolName: s.name,
       type: s.schoolType,
       loginId: s.udise,
-      defaultPassword,
-      hasCustomPassword: !!customPass,
+      defaultPassword: '',
+      hasCustomPassword: false,
       status: s.status,
     };
   });

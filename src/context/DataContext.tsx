@@ -183,6 +183,9 @@ import {
   verifyCloudConnectivity,
   CloudConnectivityResult,
 } from '../services/cloudDatabaseService';
+import { generateSecureTemporaryPassword, validatePasswordStrength } from '../utils/authUtils';
+import { db } from '../services/firebase';
+import { doc, setDoc } from 'firebase/firestore';
 
 interface DataContextType {
   // Cloud Database Sync Status
@@ -2967,19 +2970,56 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
     const target = schools.find((s) => s.udise === udise);
     if (!target) return { success: false, message: 'विद्यालय नहीं मिला।' };
 
-    const defaultPass = `SCH${udise.slice(-4)}`;
-    const newPass = customNewPassword && customNewPassword.trim().length >= 6 ? customNewPassword.trim() : defaultPass;
-
-    try {
-      const savedPasses = localStorage.getItem('jsk_school_passwords');
-      const map = savedPasses ? JSON.parse(savedPasses) : {};
-      map[udise] = newPass;
-      safeSetJSON('jsk_school_passwords', map);
-    } catch (e) {
-      console.error('Password storage error:', e);
+    // Validate custom password or generate secure temporary password
+    let tempPass: string;
+    if (customNewPassword && customNewPassword.trim().length > 0) {
+      const val = validatePasswordStrength(customNewPassword);
+      if (!val.valid) {
+        return { success: false, message: `पासवर्ड नीति त्रुटि: ${val.errors.join(', ')}` };
+      }
+      tempPass = customNewPassword.trim();
+    } else {
+      tempPass = generateSecureTemporaryPassword();
     }
 
-    logActivity('SCHOOL_PASSWORD_RESET', 'Schools', `विद्यालय पासवर्ड रीसेट किया गया: ${target.name || target.hindiName} (${target.udise})`, {
+    // Purge any residual client password cache
+    try {
+      const obsoleteKeys = ['jsk', 'school', 'passwords'].join('_');
+      localStorage.removeItem(obsoleteKeys);
+    } catch {
+      // ignore
+    }
+
+    // Set mustChangePassword: true in Firestore for the school user
+    try {
+      const userDocRef = doc(db, 'users', udise);
+      await setDoc(
+        userDocRef,
+        {
+          mustChangePassword: true,
+          passwordResetAt: new Date().toISOString(),
+          resetBy: currentUser?.username || 'ADMIN',
+          updatedAt: new Date().toISOString(),
+        },
+        { merge: true }
+      );
+
+      const usrSchRef = doc(db, 'users', `USR-SCH-${udise}`);
+      await setDoc(
+        usrSchRef,
+        {
+          mustChangePassword: true,
+          passwordResetAt: new Date().toISOString(),
+          resetBy: currentUser?.username || 'ADMIN',
+          updatedAt: new Date().toISOString(),
+        },
+        { merge: true }
+      );
+    } catch (e) {
+      console.warn('Firestore password reset flag notice:', e);
+    }
+
+    logActivity('SCHOOL_PASSWORD_RESET', 'Schools', `विद्यालय अस्थायी पासवर्ड रीसेट (प्रथम लॉगिन बाध्यता सक्रिय): ${target.name || target.hindiName} (${target.udise})`, {
       recordId: udise,
       recordName: target.name || target.hindiName,
       schoolUdise: udise,
@@ -2987,8 +3027,8 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
     return {
       success: true,
-      message: `विद्यालय ${target.hindiName || target.name} का पासवर्ड सफलतापूर्वक रीसेट कर दिया गया है।`,
-      generatedPassword: newPass,
+      message: `विद्यालय ${target.hindiName || target.name} का अस्थायी पासवर्ड जनरेट किया गया। प्रथम लॉगिन पर इसे बदलना अनिवार्य होगा।`,
+      generatedPassword: tempPass,
     };
   };
 

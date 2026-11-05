@@ -299,7 +299,7 @@ export const SchoolListView: React.FC<SchoolListViewProps> = ({ onSelectSchool }
   const handleOpenPasswordReset = (school: School, e: React.MouseEvent) => {
     e.stopPropagation();
     setPasswordResetTarget(school);
-    setCustomPasswordInput(`SCH${school.udise.slice(-4)}`);
+    setCustomPasswordInput('');
     setResetGeneratedResult(null);
     setIsCopied(false);
   };
@@ -1170,22 +1170,22 @@ export const SchoolListView: React.FC<SchoolListViewProps> = ({ onSelectSchool }
               <div className="mt-4 space-y-3 text-xs">
                 <div>
                   <label className="block font-bold text-gray-700 dark:text-gray-300 mb-1">
-                    नया पासवर्ड निर्धारित करें
+                    अस्थायी पासवर्ड निर्धारित करें (वैकल्पिक)
                   </label>
                   <input
                     type="text"
                     value={customPasswordInput}
                     onChange={(e) => setCustomPasswordInput(e.target.value)}
-                    placeholder="उदा. SCH + अंतिम 4 अंक"
+                    placeholder="मजबूत पासवर्ड दर्ज करें या स्वतः जनरेट हेतु रिक्त छोड़ें"
                     className="w-full px-3 py-2 text-sm bg-gray-50 dark:bg-[#0F1713] border border-gray-300 dark:border-gray-700 rounded-lg font-mono text-gray-900 dark:text-white"
                   />
                   <p className="text-[11px] text-gray-500 mt-1">
-                    मानक पासवर्ड प्रारूप: <code>SCH{passwordResetTarget.udise.slice(-4)}</code>
+                    रिक्त छोड़ने पर सिस्टम द्वारा क्रिप्टोग्राफिक रूप से सुरक्षित 12-अक्षरी अस्थायी पासवर्ड जनरेट किया जाएगा।
                   </p>
                 </div>
 
-                <div className="p-2.5 bg-blue-50 dark:bg-blue-950/40 border border-blue-200 dark:border-blue-800 rounded-lg text-[11px] text-blue-800 dark:text-blue-300">
-                  यह पासवर्ड विद्यालय संस्था प्रधान को संकुल स्तर से साझा किया जा सकता है।
+                <div className="p-2.5 bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 rounded-lg text-[11px] text-amber-800 dark:text-amber-300">
+                  <strong>सुरक्षा नीति:</strong> संस्था प्रभारी के प्रथम लॉगिन पर पासवर्ड बदलना अनिवार्य होगा।
                 </div>
 
                 <div className="flex items-center justify-end gap-3 pt-3 border-t border-gray-100 dark:border-gray-800">

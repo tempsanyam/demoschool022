@@ -156,11 +156,36 @@ export const StudentsView: React.FC = () => {
       setPrintStudentTarget(null);
     }
   }, [selectedSessionId]);
-  
+
   const defaultUdise = currentSchoolUdise || (schools[0]?.udise || '');
 
+  // Pedagogical Class Scoping: Primary (1-5), Middle (6-8), High School (9-10), Higher Sec (9-12)
+  const allowedClasses = useMemo(() => {
+    if (!isSchoolRestricted || !currentSchool) {
+      return ['1', '2', '3', '4', '5', '6', '7', '8', '9', '10', '11', '12'];
+    }
+    const stType = (currentSchool.type || currentSchool.schoolType || '').toLowerCase();
+    if (stType.includes('middle') || stType.includes('माध्यमिक')) {
+      return ['6', '7', '8'];
+    }
+    if (stType.includes('high') || stType.includes('हाई')) {
+      return ['9', '10'];
+    }
+    if (stType.includes('higher') || stType.includes('उ.मा.') || stType.includes('hr')) {
+      return ['9', '10', '11', '12'];
+    }
+    return ['1', '2', '3', '4', '5'];
+  }, [isSchoolRestricted, currentSchool]);
+
+  // Auto-reset class filter if selected class is not allowed for the school type
+  React.useEffect(() => {
+    if (selectedClass !== 'ALL' && allowedClasses.length > 0 && !allowedClasses.includes(selectedClass)) {
+      setSelectedClass('ALL');
+    }
+  }, [allowedClasses, selectedClass]);
+
   const [formData, setFormData] = useState<Partial<Student>>({
-    class: '5',
+    class: allowedClasses[0] || '1',
     section: 'A',
     gender: 'बालक',
     category: 'OBC',
@@ -244,7 +269,7 @@ export const StudentsView: React.FC = () => {
       dob: '',
       gender: 'बालक',
       category: 'OBC',
-      class: '1',
+      class: allowedClasses[0] || '1',
       section: 'A',
       schoolUdise: effectiveUdise,
       village: '',
@@ -323,6 +348,12 @@ export const StudentsView: React.FC = () => {
         setFormError('विद्यार्थी पैन नंबर (PAN Number) अमान्य है। कृपया 10-अंकीय मान्य पैन दर्ज करें (उदा. ABCDE1234F) अथवा इसे खाली छोड़ें।');
         return;
       }
+    }
+
+    // Enforce class boundary check against school type
+    if (isSchoolRestricted && !allowedClasses.includes(formData.class || '')) {
+      setFormError(`कक्षा ${formData.class} इस विद्यालय प्रकार (${currentSchool?.schoolType || currentSchool?.type || 'हाई स्कूल'}) के लिए मान्य नहीं है। केवल अनुमत कक्षाएं (${allowedClasses.join(', ')}) स्वीकार्य हैं।`);
+      return;
     }
 
     const payloadToSave = {
@@ -644,8 +675,12 @@ export const StudentsView: React.FC = () => {
             onChange={(e) => setSelectedClass(e.target.value)}
             className="px-2.5 py-2 bg-gray-50 dark:bg-[#0F1713] border border-gray-200 dark:border-gray-700 rounded-lg text-gray-700 dark:text-gray-200 font-medium"
           >
-            <option value="ALL">सभी कक्षाएं (1-12)</option>
-            {['1', '2', '3', '4', '5', '6', '7', '8', '9', '10', '11', '12'].map((c) => (
+            <option value="ALL">
+              {isSchoolRestricted && allowedClasses.length < 12
+                ? `सभी कक्षाएं (${allowedClasses[0]}-${allowedClasses[allowedClasses.length - 1]})`
+                : 'सभी कक्षाएं (1-12)'}
+            </option>
+            {allowedClasses.map((c) => (
               <option key={c} value={c}>
                 कक्षा {c}
               </option>
@@ -1035,7 +1070,7 @@ export const StudentsView: React.FC = () => {
                         onChange={(e) => setFormData({ ...formData, class: e.target.value })}
                         className="w-full px-3 py-2 bg-gray-50 dark:bg-[#0F1713] border border-gray-300 dark:border-gray-700 rounded-lg text-gray-900 dark:text-white font-bold text-[#0B6B4B]"
                       >
-                        {['1', '2', '3', '4', '5', '6', '7', '8', '9', '10', '11', '12'].map((c) => (
+                        {allowedClasses.map((c) => (
                           <option key={c} value={c}>
                             कक्षा {c}
                           </option>

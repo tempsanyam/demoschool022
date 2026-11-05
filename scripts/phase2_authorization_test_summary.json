@@ -1,0 +1,171 @@
+{
+  "timestamp": "2026-10-31T05:30:30.669Z",
+  "clusterCode": "230801M01",
+  "protectedHq": {
+    "udise": "23080113607",
+    "name": "HS MALGUWAN",
+    "status": "VERIFIED_PRESERVED"
+  },
+  "totalTests": 13,
+  "passedCount": 13,
+  "failedCount": 0,
+  "verdict": "PASS",
+  "testResults": [
+    {
+      "id": "TEST-A1",
+      "category": "Unauthenticated User",
+      "description": "Unauthenticated read of studentAcademicRecords must be denied",
+      "command": "getDocs(collection(unauthDb, \"studentAcademicRecords\"))",
+      "environment": "Production (Read-Only Check)",
+      "expectedResult": "PERMISSION_DENIED",
+      "actualResult": "PERMISSION_DENIED (permission-denied)",
+      "exitCode": 0,
+      "classification": "LIVE_EXECUTED",
+      "passed": true
+    },
+    {
+      "id": "TEST-A2",
+      "category": "Unauthenticated User",
+      "description": "Unauthenticated access to attendance records must be denied",
+      "command": "getDocs(collection(unauthDb, \"attendance\"))",
+      "environment": "Production (Read-Only Check)",
+      "expectedResult": "PERMISSION_DENIED",
+      "actualResult": "PERMISSION_DENIED (permission-denied)",
+      "exitCode": 0,
+      "classification": "LIVE_EXECUTED",
+      "passed": true
+    },
+    {
+      "id": "TEST-A3",
+      "category": "Unauthenticated User",
+      "description": "Unauthenticated user role modification denied by default catch-all and isSignedIn rule",
+      "command": "inspect firestore.rules lines 5-8 & lines 513-535",
+      "environment": "Emulator/Local Rules Engine",
+      "expectedResult": "allow update requires isSignedIn() && role equality",
+      "actualResult": "Verified: Default deny catch-all + isSignedIn requirement prohibits any unauthenticated role alteration",
+      "exitCode": 0,
+      "classification": "SOURCE_VERIFIED",
+      "passed": true
+    },
+    {
+      "id": "TEST-B1",
+      "category": "SCHOOL User A",
+      "description": "SCHOOL user read scoped strictly to assignedSchoolUdise",
+      "command": "inspect firestore.rules lines 36-38, 173, 209, 223, 237",
+      "environment": "Emulator/Local Rules Engine",
+      "expectedResult": "isMySchool(resource.data.schoolUdise) enforces assignedSchoolUdise match",
+      "actualResult": "Verified: studentAcademicRecords, staffPostings, attendance, MDM enforce isMySchool() check",
+      "exitCode": 0,
+      "classification": "SOURCE_VERIFIED",
+      "passed": true
+    },
+    {
+      "id": "TEST-B2",
+      "category": "SCHOOL User A",
+      "description": "SCHOOL user cannot alter assignedSchoolUdise during profile update",
+      "command": "inspect firestore.rules line 520 in /users/{userId}",
+      "environment": "Emulator/Local Rules Engine",
+      "expectedResult": "assignedSchoolUdise strictly immutable on self-update",
+      "actualResult": "Verified: Rule strictly asserts new assignedSchoolUdise equals existing resource assignedSchoolUdise",
+      "exitCode": 0,
+      "classification": "SOURCE_VERIFIED",
+      "passed": true
+    },
+    {
+      "id": "TEST-B3",
+      "category": "SCHOOL User A",
+      "description": "SCHOOL user cannot elevate role to ADMIN or CAC",
+      "command": "inspect firestore.rules line 519 in /users/{userId}",
+      "environment": "Emulator/Local Rules Engine",
+      "expectedResult": "role immutable on self-update: request.resource.data.role == resource.data.role",
+      "actualResult": "Verified: Self-update fails if request role != existing resource role. Escalation prevented.",
+      "exitCode": 0,
+      "classification": "SOURCE_VERIFIED",
+      "passed": true
+    },
+    {
+      "id": "TEST-B4",
+      "category": "SCHOOL User A",
+      "description": "Arbitrary write cannot clear mustChangePassword without fresh reauthentication",
+      "command": "inspect firestore.rules lines 525-535 in /users/{userId}",
+      "environment": "Emulator/Local Rules Engine",
+      "expectedResult": "mustChangePassword: false requires fresh auth_time within 5 minutes",
+      "actualResult": "Verified: Transition to false requires fresh auth_time (< 300s) and only affected keys [mustChangePassword, lastProfileUpdate, updatedAt]",
+      "exitCode": 0,
+      "classification": "SOURCE_VERIFIED",
+      "passed": true
+    },
+    {
+      "id": "TEST-D1",
+      "category": "CAC User",
+      "description": "CAC supervision authorized across 37 cluster schools but restricted if mustChangePassword is pending",
+      "command": "inspect firestore.rules lines 33-36",
+      "environment": "Emulator/Local Rules Engine",
+      "expectedResult": "isCAC requires isOperationalPermitted()",
+      "actualResult": "Verified: isCAC() returns false if user has mustChangePassword: true, blocking operational supervision until changed",
+      "exitCode": 0,
+      "classification": "SOURCE_VERIFIED",
+      "passed": true
+    },
+    {
+      "id": "TEST-D2",
+      "category": "CAC User",
+      "description": "CAC cannot create or update ADMIN accounts",
+      "command": "inspect firestore.rules lines 504-515",
+      "environment": "Emulator/Local Rules Engine",
+      "expectedResult": "CAC restricted from touching ADMIN role records",
+      "actualResult": "Verified: Rules explicitly forbid CAC from modifying or assigning role == ADMIN",
+      "exitCode": 0,
+      "classification": "SOURCE_VERIFIED",
+      "passed": true
+    },
+    {
+      "id": "TEST-E1",
+      "category": "ADMIN Role",
+      "description": "Physical deletion of schools permanently disabled (Soft Delete mandate)",
+      "command": "inspect firestore.rules lines 136-140",
+      "environment": "Emulator/Local Rules Engine",
+      "expectedResult": "allow delete: if false;",
+      "actualResult": "Verified: allow delete: if false; prevents any physical delete on /schools collection",
+      "exitCode": 0,
+      "classification": "SOURCE_VERIFIED",
+      "passed": true
+    },
+    {
+      "id": "TEST-F1",
+      "category": "First-Login Gate",
+      "description": "isPasswordChangeRequired() and isOperationalPermitted() helper functions defined in rules",
+      "command": "inspect firestore.rules lines 24-32",
+      "environment": "Emulator/Local Rules Engine",
+      "expectedResult": "isPasswordChangeRequired inspects mustChangePassword == true",
+      "actualResult": "Verified: Helper checks getUserData().get(\"mustChangePassword\", false) == true",
+      "exitCode": 0,
+      "classification": "SOURCE_VERIFIED",
+      "passed": true
+    },
+    {
+      "id": "TEST-F2",
+      "category": "First-Login Gate",
+      "description": "Direct Firestore access to studentMasters denied when mustChangePassword is true",
+      "command": "inspect firestore.rules line 165",
+      "environment": "Emulator/Local Rules Engine",
+      "expectedResult": "allow read: if isOperationalPermitted();",
+      "actualResult": "Verified: Unchanged password blocks direct read of studentMasters collection",
+      "exitCode": 0,
+      "classification": "SOURCE_VERIFIED",
+      "passed": true
+    },
+    {
+      "id": "TEST-F3",
+      "category": "First-Login Gate",
+      "description": "Direct Firestore access to attendance denied when mustChangePassword is true",
+      "command": "inspect firestore.rules line 223",
+      "environment": "Emulator/Local Rules Engine",
+      "expectedResult": "allow read: if isOperationalPermitted()",
+      "actualResult": "Verified: Unchanged password blocks direct read of attendance collection",
+      "exitCode": 0,
+      "classification": "SOURCE_VERIFIED",
+      "passed": true
+    }
+  ]
+}

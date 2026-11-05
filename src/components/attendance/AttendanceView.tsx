@@ -83,6 +83,24 @@ export const AttendanceView: React.FC = () => {
     }
   }, [isSchoolRestricted, currentSchoolUdise]);
 
+  // Pedagogical Class Scoping
+  const allowedClasses = useMemo(() => {
+    if (!isSchoolRestricted || !currentSchool) {
+      return ['1', '2', '3', '4', '5', '6', '7', '8', '9', '10', '11', '12'];
+    }
+    const stType = (currentSchool.type || (currentSchool as any).schoolType || '').toLowerCase();
+    if (stType.includes('middle') || stType.includes('माध्यमिक')) {
+      return ['6', '7', '8'];
+    }
+    if (stType.includes('high') || stType.includes('हाई')) {
+      return ['9', '10'];
+    }
+    if (stType.includes('higher') || stType.includes('उ.मा.') || stType.includes('hr')) {
+      return ['9', '10', '11', '12'];
+    }
+    return ['1', '2', '3', '4', '5'];
+  }, [isSchoolRestricted, currentSchool]);
+
   // Quick summary manual modal state
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [isSmartExportOpen, setIsSmartExportOpen] = useState(false);
@@ -92,6 +110,13 @@ export const AttendanceView: React.FC = () => {
   const [formTotal, setFormTotal] = useState(30);
   const [formPresent, setFormPresent] = useState(27);
   const [formRemarks, setFormRemarks] = useState('सामान्य उपस्थिति');
+
+  // Auto-align formClass with allowedClasses
+  useEffect(() => {
+    if (allowedClasses.length > 0 && !allowedClasses.includes(formClass)) {
+      setFormClass(allowedClasses[0]);
+    }
+  }, [allowedClasses, formClass]);
 
   // Invalidate and safely close modal if academic session changes
   useEffect(() => {
@@ -105,6 +130,11 @@ export const AttendanceView: React.FC = () => {
     e.preventDefault();
     if (formPresent > formTotal) {
       alert('उपस्थित संख्या कुल संख्या से अधिक नहीं हो सकती।');
+      return;
+    }
+
+    if (formType === 'STUDENT' && isSchoolRestricted && !allowedClasses.includes(formClass)) {
+      alert(`कक्षा ${formClass} इस विद्यालय प्रकार के लिए मान्य नहीं है। केवल अनुमत कक्षाएं (${allowedClasses.join(', ')}) स्वीकार्य हैं।`);
       return;
     }
 
@@ -478,7 +508,7 @@ export const AttendanceView: React.FC = () => {
                       onChange={(e) => setFormClass(e.target.value)}
                       className="w-full px-3 py-2 bg-gray-50 dark:bg-[#0F1713] border border-gray-300 dark:border-gray-700 rounded-lg text-gray-900 dark:text-white"
                     >
-                      {['1', '2', '3', '4', '5', '6', '7', '8', '9', '10', '11', '12'].map((c) => (
+                      {allowedClasses.map((c) => (
                         <option key={c} value={c}>
                           कक्षा {c}
                         </option>

@@ -31,7 +31,7 @@ import {
   Eye,
   Info
 } from 'lucide-react';
-import { OFFICIAL_37_SCHOOL_CREDENTIALS } from '../../data/clusterSchoolsData';
+import { OFFICIAL_37_SCHOOL_DIRECTORY } from '../../data/clusterSchoolsData';
 
 export type TestType =
   | 'LIVE_EXECUTED'
@@ -169,7 +169,7 @@ export const LiveQATestDashboard: React.FC = () => {
 
   // Construct canonical 37 schools record with separate 12 functional modules & security suite
   const canonicalRecords: SchoolAuditRecord[] = useMemo(() => {
-    return OFFICIAL_37_SCHOOL_CREDENTIALS.map((sc, idx) => {
+    return OFFICIAL_37_SCHOOL_DIRECTORY.map((sc, idx) => {
       const isLivePass = VERIFIED_5_SCHOOL_UDISES.includes(sc.udise);
       const email = `${sc.udise}@malguwa.edu.in`;
 
@@ -186,7 +186,7 @@ export const LiveQATestDashboard: React.FC = () => {
         : 'Firestore Profile Mapped (Auth Session Rate-Limited)';
 
       // 12 Functional Modules
-      const isAuditedSchool = sc.udise === '23080100303' || sc.udise === '23080110701' || sc.udise === '23080110702';
+      const isAuditedSchool = sc.udise === '23080100303' || sc.udise === '23080110701' || sc.udise === '23080110702' || sc.udise === '23080111001';
       const cleanVillage = sc.schoolName.replace(/^PS |^MS |^GHS |^HS /, '');
       const modules: Functional12Modules = isLivePass
         ? {
