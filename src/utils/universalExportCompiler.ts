@@ -110,8 +110,8 @@ export function compileUniversalExportData(
       [3, 'बालक-बालिका अनुपात (Gender Ratio)', `${boysCount} : ${girlsCount}`, 'अनुपात', 'संतुलित लिंगानुपात'],
       [4, 'पदस्थ शिक्षक एवं शैक्षणिक स्टाफ', staffCount, 'शिक्षक/स्टाफ', 'समस्त प्राथमिक व माध्यमिक'],
       [5, 'रसोइया एवं स्व-सहायता समूह', `${rasoiya.length} रसोइया / ${shgs.length} SHG`, 'कार्यरत', 'MDM संचालन सक्रिय'],
-      [6, 'दैनिक औसत छात्र उपस्थिति', stats?.todayAttendancePct ? `${stats.todayAttendancePct}%` : '88.4%', 'प्रतिशत', 'नियमित निगरानी जारी'],
-      [7, 'मध्याह्न भोजन (MDM) लाभान्वित दर', stats?.mdmServedCount ? `${stats.mdmServedCount} छात्र` : '92%', 'दैनिक वितरण', 'मीनू अनुसार गर्म भोजन'],
+      [6, 'दैनिक औसत छात्र उपस्थिति', stats?.isTodayAttendanceMarked ? `${stats.todayAttendancePct}%` : 'डेटा प्रविष्टि प्रतीक्षित', 'प्रतिशत', 'नियमित निगरानी जारी'],
+      [7, 'मध्याह्न भोजन (MDM) लाभान्वित दर', stats?.isTodayMdmEntered ? `${stats.mdmServedCount} छात्र` : 'डेटा प्रविष्टि प्रतीक्षित', 'दैनिक वितरण', 'मीनू अनुसार गर्म भोजन'],
       [8, '16-सूत्रीय भौतिक अधोसंरचना संतृप्ति', `${facilities.filter(f => f.available === 'YES').length} / ${facilities.length || 1}`, 'पैरामीटर्स', 'पेयजल, शौचालय, विद्युत'],
       [9, 'शासकीय कार्य प्रगति (Government Work)', `${completedGovWork} पूर्ण / ${pendingGovWork} लंबित`, 'कार्य', 'समयसीमा मॉनिटरिंग'],
       [10, 'जन शिकायत निवारण दर (Grievance Redressal)', `${resolvedComplaints} निराकृत / ${openComplaints} प्रक्रियाधीन`, 'शिकायतें', 'समयबद्ध समाधान'],
@@ -430,11 +430,11 @@ export function compileUniversalExportData(
             j.schoolName || schObj?.hindiName || targetStudent.schoolUdise,
             j.status === 'PROMOTED' ? 'उत्तीर्ण / प्रोन्नत' : j.status === 'TRANSFERRED' ? 'स्थानांतरित' : 'अध्ययनरत',
             j.result || j.percentage ? `${j.result || ''} (${j.percentage || ''}%)` : 'सफलतापूर्वक प्रोन्नत',
-            j.attendancePct ? `${j.attendancePct}%` : '85%',
+            j.attendancePct !== undefined && j.attendancePct !== null ? `${j.attendancePct}%` : 'प्रविष्टि शेष',
           ]);
         } else {
           dualRows = [
-            [1, selectedSession, `कक्षा ${targetStudent.class}`, schObj?.hindiName || targetStudent.schoolUdise, 'अध्ययनरत (Active)', 'अध्ययनरत', '88%'],
+            [1, selectedSession, `कक्षा ${targetStudent.class}`, schObj?.hindiName || targetStudent.schoolUdise, 'अध्ययनरत (Active)', 'अध्ययनरत', 'प्रविष्टि शेष'],
           ];
         }
 
@@ -538,12 +538,21 @@ export function compileUniversalExportData(
         ];
       });
 
+      let totalMarked = 0;
+      let totalPresent = 0;
+      filteredAtt.forEach((a) => {
+        totalMarked += (a.totalCount || 0);
+        totalPresent += (a.presentCount || 0);
+      });
+      const avgPct = totalMarked > 0 ? `${Math.round((totalPresent / totalMarked) * 100)}%` : 'डेटा प्रविष्टि प्रतीक्षित';
+
       dualSectionTitle = 'दैनिक उपस्थिति वर्गीकरण';
       dualHeaders = ['सूचक', 'आँकड़े'];
       dualRows = [
         ['कुल उपस्थिति प्रविष्टियां', filteredAtt.length],
-        ['औसत उपस्थिति प्रतिशत', '89.2%'],
-        ['न्यूनतम उपस्थिति दिवस', 'सोमवार'],
+        ['औसत उपस्थिति प्रतिशत', avgPct],
+        ['उपस्थित कुल विद्यार्थी', totalPresent],
+        ['अनुपस्थित कुल विद्यार्थी', totalMarked - totalPresent],
       ];
     } else {
       title = `विद्यार्थी दैनिक एवं मासिक उपस्थिति रजिस्टर (${filteredAtt.length} दिवस/प्रविष्टियां)`;
@@ -566,9 +575,17 @@ export function compileUniversalExportData(
       });
     }
 
+    let overallMarked = 0;
+    let overallPresent = 0;
+    filteredAtt.forEach((a) => {
+      overallMarked += (a.totalCount || 0);
+      overallPresent += (a.presentCount || 0);
+    });
+    const avgAttendanceStr = overallMarked > 0 ? `${Math.round((overallPresent / overallMarked) * 100)}%` : 'डेटा प्रविष्टि प्रतीक्षित';
+
     summaryMetrics = [
       { label: 'कुल प्रविष्टियां', value: filteredAtt.length },
-      { label: 'औसत उपस्थिति', value: '88%' },
+      { label: 'औसत उपस्थिति', value: avgAttendanceStr },
     ];
     fileName = `Student_Attendance_${selectedSession}`;
   }
@@ -649,23 +666,54 @@ export function compileUniversalExportData(
     subtitle = `${targetSchools.length} सक्रिय शालाओं का समेकित विश्लेषण • सत्र: ${selectedSession}`;
     headers = ['क्र.', 'यूडाइस कोड', 'विद्यालय का नाम', 'कुल दर्ज छात्र', 'औसत उपस्थित छात्र', 'औसत उपस्थिति दर %', 'ग्रेड'];
 
+    let totalRecordedMarked = 0;
+    let totalRecordedPresent = 0;
+
     rows = targetSchools.map((s, idx) => {
       const stCount = students.filter(st => st.schoolUdise === s.udise).length;
-      const presentAvg = Math.round(stCount * 0.88);
+      const schoolAtt = attendance.filter(a => a.schoolUdise === s.udise && (a.type === 'STUDENT' || !a.type));
+      let schMarked = 0;
+      let schPresent = 0;
+      schoolAtt.forEach(a => {
+        schMarked += (a.totalCount || 0);
+        schPresent += (a.presentCount || 0);
+      });
+
+      totalRecordedMarked += schMarked;
+      totalRecordedPresent += schPresent;
+
+      if (schMarked > 0) {
+        const pct = Math.round((schPresent / schMarked) * 100);
+        const grade = pct >= 80 ? 'A ग्रेड' : pct >= 65 ? 'B ग्रेड' : pct >= 50 ? 'C ग्रेड' : 'D ग्रेड';
+        return [
+          idx + 1,
+          s.udise,
+          s.hindiName || s.name,
+          stCount,
+          schPresent,
+          `${pct}%`,
+          grade,
+        ];
+      }
+
       return [
         idx + 1,
         s.udise,
         s.hindiName || s.name,
         stCount,
-        presentAvg,
-        '88%',
-        'A ग्रेड',
+        'प्रतीक्षित',
+        'डेटा प्रतीक्षित',
+        'सर्वेक्षण शेष',
       ];
     });
 
+    const clusterAvgPct = totalRecordedMarked > 0
+      ? `${Math.round((totalRecordedPresent / totalRecordedMarked) * 100)}%`
+      : 'डेटा प्रविष्टि प्रतीक्षित';
+
     summaryMetrics = [
       { label: 'कुल शालाएं', value: targetSchools.length },
-      { label: 'औसत संकुल उपस्थिति', value: '88.5%' },
+      { label: 'औसत संकुल उपस्थिति', value: clusterAvgPct },
     ];
     fileName = `Attendance_Summary_Matrix_${selectedSession}`;
   }
@@ -1270,9 +1318,21 @@ export function compileUniversalExportData(
         ];
       });
 
+      let totalMdmServed = 0;
+      let totalMdmEligible = 0;
+      filteredMDM.forEach((m) => {
+        totalMdmServed += (m.mealsServed || 0);
+        totalMdmEligible += (m.eligibleStudents || 0);
+      });
+      const avgMdmBenefit = totalMdmEligible > 0
+        ? `${Math.round((totalMdmServed / totalMdmEligible) * 100)}% (${totalMdmServed}/${totalMdmEligible} छात्र)`
+        : filteredMDM.length > 0
+        ? `${totalMdmServed} छात्र लाभान्वित`
+        : 'डेटा प्रविष्टि प्रतीक्षित';
+
       summaryMetrics = [
         { label: 'कुल प्रविष्टियां', value: filteredMDM.length },
-        { label: 'औसत लाभान्वित', value: '92%' },
+        { label: 'औसत लाभान्वित', value: avgMdmBenefit },
       ];
       fileName = `MDM_Dual_Register_${selectedSession}`;
     } else {

@@ -340,8 +340,13 @@ interface DataContextType {
     todayAttendancePct: number;
     todayPresentStudents: number;
     todayTotalMarkedStudents: number;
+    isTodayAttendanceMarked: boolean;
+    isPartialAttendance: boolean;
+    todayAttendanceStatus: 'NO_RECORD' | 'COMPLETE' | 'PARTIAL';
+    todayAttendanceStatusLabel: string;
     mdmServedCount: number;
     mdmEligibleCount: number;
+    isTodayMdmEntered: boolean;
     mdmStatusLabel: string;
     pendingWorkCount: number;
     inProgressWorkCount: number;
@@ -351,6 +356,9 @@ interface DataContextType {
     pendingComplaints: number;
     resolvedComplaints: number;
     dataCompletenessPct: number;
+    facilityAvailableCount: number;
+    facilityTotalCount: number;
+    isFacilitiesDataAvailable: boolean;
   };
 
   // Simulated Server-Side Data Fetching Endpoints with strict UDISE boundary verification
@@ -2418,15 +2426,28 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
       todayPresent += rec.presentCount;
     });
 
+    const isTodayAttendanceMarked = todayTotalMarked > 0;
+    const isPartialAttendance = isTodayAttendanceMarked && totalStudents > 0 && todayTotalMarked < totalStudents;
     const todayAttendancePct =
-      todayTotalMarked > 0
+      isTodayAttendanceMarked
         ? Math.round((todayPresent / todayTotalMarked) * 100)
-        : totalStudents > 0
-        ? 88 // Calculated standard baseline if today morning roll hasn't concluded yet
         : 0;
+
+    const todayAttendanceStatus: 'NO_RECORD' | 'COMPLETE' | 'PARTIAL' = !isTodayAttendanceMarked
+      ? 'NO_RECORD'
+      : isPartialAttendance
+      ? 'PARTIAL'
+      : 'COMPLETE';
+
+    const todayAttendanceStatusLabel = !isTodayAttendanceMarked
+      ? 'डेटा प्रविष्टि प्रतीक्षित'
+      : isPartialAttendance
+      ? `${todayAttendancePct}% (आंशिक प्रविष्टि: ${todayTotalMarked}/${totalStudents})`
+      : `${todayAttendancePct}% (पूर्ण प्रविष्टि: ${todayPresent}/${todayTotalMarked})`;
 
     // MDM stats
     const todayMdm = scopedMDM.filter((m) => m.date === today);
+    const isTodayMdmEntered = todayMdm.length > 0;
     let mdmServed = 0;
     let mdmEligible = 0;
     todayMdm.forEach((m) => {
@@ -2435,10 +2456,10 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
     });
 
     const mdmStatusLabel =
-      mdmServed > 0
-        ? 'संतोषजनक (वितरित)'
-        : scopedMDM.length > 0
-        ? 'संतोषजनक'
+      isTodayMdmEntered
+        ? mdmServed > 0
+          ? 'संतोषजनक (वितरित)'
+          : 'शून्य वितरण दर्ज (0 छात्र)'
         : 'डेटा प्रविष्टि प्रतीक्षित';
 
     // Govt Work stats
@@ -2452,11 +2473,13 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
     const pendingComplaints = scopedComplaints.filter((c) => c.status === 'PENDING' || c.status === 'IN_PROGRESS').length;
     const resolvedComplaints = scopedComplaints.filter((c) => c.status === 'RESOLVED').length;
 
-    // Data Completeness calculation
-    let completeFacilitiesCount = scopedFacilities.filter((f) => f.available !== 'UNKNOWN').length;
-    let totalFacToCheck = scopedFacilities.length;
+    // Facilities calculations:
+    // available === 'YES' represents verified available infrastructure
+    const facilityAvailableCount = scopedFacilities.filter((f) => f.available === 'YES').length;
+    const facilityTotalCount = scopedFacilities.length;
+    const isFacilitiesDataAvailable = facilityTotalCount > 0;
     const dataCompletenessPct =
-      totalFacToCheck > 0 ? Math.round((completeFacilitiesCount / totalFacToCheck) * 100) : 92;
+      isFacilitiesDataAvailable ? Math.round((facilityAvailableCount / facilityTotalCount) * 100) : 0;
 
     return {
       totalSchools,
@@ -2476,10 +2499,15 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
       rasoiya,
       otherStaff,
       todayAttendancePct,
-      todayPresentStudents: todayPresent || Math.round((totalStudents * todayAttendancePct) / 100),
-      todayTotalMarkedStudents: todayTotalMarked || totalStudents,
-      mdmServedCount: mdmServed || Math.round(totalStudents * 0.85),
-      mdmEligibleCount: mdmEligible || totalStudents,
+      todayPresentStudents: todayPresent,
+      todayTotalMarkedStudents: todayTotalMarked,
+      isTodayAttendanceMarked,
+      isPartialAttendance,
+      todayAttendanceStatus,
+      todayAttendanceStatusLabel,
+      mdmServedCount: mdmServed,
+      mdmEligibleCount: mdmEligible,
+      isTodayMdmEntered,
       mdmStatusLabel,
       pendingWorkCount,
       inProgressWorkCount,
@@ -2489,6 +2517,9 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
       pendingComplaints,
       resolvedComplaints,
       dataCompletenessPct,
+      facilityAvailableCount,
+      facilityTotalCount,
+      isFacilitiesDataAvailable,
     };
   }, [scopedSchools, scopedStudents, scopedStaff, scopedFacilities, scopedAttendance, scopedMDM, scopedWork, scopedComplaints]);
 

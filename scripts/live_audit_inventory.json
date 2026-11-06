@@ -1,5 +1,5 @@
 {
-  "timestamp": "2026-10-31T05:21:17.825Z",
+  "timestamp": "2026-11-06T02:41:41.632Z",
   "project": {
     "projectId": "celestial-byway-ft8c4",
     "appId": "1:31359079055:web:502f893c82ce6baf9916fa",
@@ -30,16 +30,16 @@
       ],
       "totalDocIds": 37,
       "sampleFields": [
-        "principalEmployeeId",
-        "jsk",
-        "principalMobile",
-        "totalRooms",
         "address",
-        "schoolType",
-        "mobile",
+        "principalEmployeeId",
+        "archiveReason",
+        "principalAssignmentDate",
+        "authUid",
+        "totalClassrooms",
         "deletedBy",
-        "email",
-        "deletedAt"
+        "principalMobile",
+        "hindiName",
+        "schoolType"
       ]
     },
     "academicSessions": {
@@ -60,16 +60,16 @@
       ],
       "totalDocIds": 16,
       "sampleFields": [
-        "startYear",
-        "id",
-        "startDate",
-        "visibleToCAC",
         "isCurrent",
-        "createdAt",
-        "status",
-        "sessionName",
+        "endDate",
+        "startDate",
+        "id",
         "visibleToSchool",
-        "shortName"
+        "shortName",
+        "startYear",
+        "visibleToCAC",
+        "sessionName",
+        "remarks"
       ]
     },
     "examCycles": {
@@ -87,16 +87,16 @@
       ],
       "totalDocIds": 7,
       "sampleFields": [
-        "updatedAt",
-        "remarks",
         "examDate",
-        "updatedBy",
         "cycleName",
         "sessionId",
-        "createdAt",
-        "examName",
+        "cycleId",
+        "id",
         "isCompleted",
-        "academicYear"
+        "examName",
+        "createdAt",
+        "updatedAt",
+        "examCycleName"
       ]
     },
     "studentMasters": {
@@ -180,16 +180,16 @@
       ],
       "totalDocIds": 1,
       "sampleFields": [
-        "literacyRate2011",
-        "block",
-        "academicYear",
-        "sessionId",
-        "updatedBy",
-        "nodalOfficerMobile",
-        "teachingCentersCount",
-        "isRegisterMaintained",
         "janpadPanchayatUrbanBody",
-        "schoolId"
+        "surveyedMaleIlliterates",
+        "id",
+        "createdBy",
+        "totalAksharSathis",
+        "nodalOfficerMobile",
+        "updatedBy",
+        "totalHouseholds",
+        "block",
+        "sankul"
       ]
     },
     "illiteratePersons": {
@@ -202,16 +202,16 @@
       ],
       "totalDocIds": 2,
       "sampleFields": [
-        "category",
-        "isDisability",
-        "motherName",
-        "dob",
-        "name",
+        "createdAt",
         "age",
         "gender",
-        "academicYear",
-        "authorizedIdType",
-        "maritalStatus"
+        "mobile",
+        "aksharSathiId",
+        "updatedAt",
+        "fatherOrHusbandName",
+        "address",
+        "maritalStatus",
+        "srNo"
       ]
     },
     "aksharSathis": {
@@ -224,15 +224,15 @@
       "totalDocIds": 1,
       "sampleFields": [
         "updatedAt",
-        "sessionId",
-        "createdAt",
         "schoolUdise",
-        "passedLearnersCount",
-        "id",
-        "identifiedLearnersCount",
+        "mobile",
+        "createdAt",
+        "createdBy",
+        "srNo",
+        "fatherOrHusbandName",
+        "institution",
         "teachingLocationAddress",
-        "examParticipatedLearnersCount",
-        "srNo"
+        "updatedBy"
       ]
     },
     "literacyExamResults": {
@@ -245,16 +245,16 @@
       ],
       "totalDocIds": 2,
       "sampleFields": [
-        "cycleName",
-        "remainingCount",
-        "schoolUdise",
-        "passedCount",
-        "sessionId",
+        "maleCount",
+        "id",
+        "examCycleId",
         "updatedBy",
-        "totalLearners",
-        "schoolId",
         "schoolName",
-        "failedLearners"
+        "createdBy",
+        "cycleName",
+        "successRate",
+        "participatedLearners",
+        "totalLearners"
       ]
     },
     "supportingInstitutions": {
@@ -266,16 +266,16 @@
       ],
       "totalDocIds": 1,
       "sampleFields": [
+        "schoolUdise",
         "schoolId",
+        "institutionName",
+        "sessionId",
+        "academicYear",
         "mobile",
         "id",
-        "createdBy",
-        "workDescription",
-        "designation",
-        "institutionName",
-        "srNo",
         "createdAt",
-        "sessionId"
+        "updatedAt",
+        "workDescription"
       ]
     },
     "governmentWork": {
@@ -328,16 +328,16 @@
       ],
       "totalDocIds": 146,
       "sampleFields": [
-        "username",
-        "assignedSchoolUdise",
-        "displayName",
-        "schoolName",
-        "updatedAt",
-        "active",
-        "status",
-        "uid",
         "role",
-        "schoolUdise"
+        "updatedAt",
+        "schoolUdise",
+        "assignedSchoolUdise",
+        "id",
+        "name",
+        "displayName",
+        "username",
+        "email",
+        "uid"
       ]
     },
     "systemSettings": {
@@ -351,7 +351,7 @@
     "auditLogs": {
       "path": "auditLogs",
       "status": "SUCCESS",
-      "documentCount": 62,
+      "documentCount": 65,
       "docIdsSample": [
         "AUD-1791802422535-8477-jrqxq",
         "AUD-1791802455697-734-kl7l4",
@@ -364,24 +364,24 @@
         "AUD-1792918767055-3897-061jk",
         "AUD-1792918809321-2287-qeggl"
       ],
-      "totalDocIds": 62,
+      "totalDocIds": 65,
       "sampleFields": [
+        "sessionId",
+        "ip",
         "userId",
+        "role",
         "userName",
-        "entityType",
-        "id",
+        "action",
         "details",
-        "date",
         "module",
-        "timestamp",
-        "time",
-        "action"
+        "id",
+        "time"
       ]
     },
     "preAuthSecurityEvents": {
       "path": "preAuthSecurityEvents",
       "status": "SUCCESS",
-      "documentCount": 409,
+      "documentCount": 411,
       "docIdsSample": [
         "PRE-1789900650444-bls5v9",
         "PRE-1789900650455-xqt92u",
@@ -394,16 +394,16 @@
         "PRE-1789901024345-ovycng",
         "PRE-1789901024350-fjsqyw"
       ],
-      "totalDocIds": 409,
+      "totalDocIds": 411,
       "sampleFields": [
-        "details",
-        "timestamp",
+        "sanitizedIdentifier",
+        "success",
+        "source",
         "eventType",
         "eventId",
-        "source",
-        "sanitizedIdentifier",
-        "reasonCode",
-        "success"
+        "details",
+        "timestamp",
+        "reasonCode"
       ]
     },
     "_connection_test": {
@@ -1168,7 +1168,7 @@
       "status": "ACTIVE",
       "approvalStatus": "APPROVED",
       "designation": "संस्था प्रभारी",
-      "mustChangePassword": null,
+      "mustChangePassword": true,
       "createdAt": "2025-01-01",
       "hasPasswordConfigured": true
     },
@@ -1867,10 +1867,10 @@
       "schoolName": "PS JANAKPUR",
       "status": "ACTIVE",
       "approvalStatus": "APPROVED",
-      "designation": null,
-      "mustChangePassword": null,
-      "createdAt": null,
-      "hasPasswordConfigured": false
+      "designation": "संस्था प्रभारी",
+      "mustChangePassword": true,
+      "createdAt": "2025-01-01",
+      "hasPasswordConfigured": true
     },
     {
       "docId": "fUJSNmvgNTdIpdHnlySObukYjSj2",

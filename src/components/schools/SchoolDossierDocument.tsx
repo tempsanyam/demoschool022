@@ -398,11 +398,11 @@ export const SchoolDossierDocument: React.FC<SchoolDossierDocumentProps> = ({
           </div>
           <div className="p-2 bg-emerald-50 border border-emerald-200 rounded">
             <span className="text-gray-600 block text-[9px]">औसत उपस्थिति दर</span>
-            <span className="text-xs font-black text-emerald-900">{attendanceRate > 0 ? `${attendanceRate}%` : '88%'}</span>
+            <span className="text-xs font-black text-emerald-900">{attendance.length > 0 ? `${attendanceRate}%` : 'प्रविष्टि शेष'}</span>
           </div>
           <div className="p-2 bg-blue-50 border border-blue-200 rounded">
             <span className="text-gray-600 block text-[9px]">उपस्थित विद्यार्थी</span>
-            <span className="text-xs font-black text-blue-900">{totalPresent > 0 ? totalPresent : students.length}</span>
+            <span className="text-xs font-black text-blue-900">{attendance.length > 0 ? totalPresent : 'प्रतीक्षित'}</span>
           </div>
           <div className="p-2 bg-rose-50 border border-rose-200 rounded">
             <span className="text-gray-600 block text-[9px]">अनुपस्थित</span>

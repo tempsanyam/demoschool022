@@ -206,16 +206,19 @@ export const dashboardWidgetRegistry: DynamicWidgetDefinition[] = [
       const pct = ctx.scopedStats.todayAttendancePct;
       const present = ctx.scopedStats.todayPresentStudents;
       const marked = ctx.scopedStats.todayTotalMarkedStudents;
+      const totalEnrolled = ctx.scopedStats.totalStudents;
+      const isPartial = ctx.scopedStats.isPartialAttendance;
 
       if (isRecorded) {
+        const isPartialText = isPartial && totalEnrolled > 0 ? ` (आंशिक: ${marked}/${totalEnrolled})` : '';
         return {
           mainValue: `${pct}%`,
-          subValue: `उपस्थित: ${present} / ${marked} छात्र`,
+          subValue: `उपस्थित: ${present} / ${marked} छात्र${isPartialText}`,
           badge: {
-            text: `${pct}% आज की उपस्थिति`,
-            variant: pct >= 75 ? 'success' : 'warning',
+            text: isPartial ? `${pct}% आंशिक दर्ज` : `${pct}% उपस्थिति`,
+            variant: isPartial ? 'warning' : pct >= 75 ? 'success' : 'warning',
           },
-          isActionRequired: false,
+          isActionRequired: isPartial,
           isEmpty: false,
         };
       }
@@ -223,8 +226,8 @@ export const dashboardWidgetRegistry: DynamicWidgetDefinition[] = [
       if (hasSessionAtt) {
         const sessPct = ctx.scopedStats.sessionAttendancePct || 0;
         return {
-          mainValue: `${sessPct}%`,
-          subValue: 'सत्र औसत उपस्थिति (आज की प्रविष्टि शेष)',
+          mainValue: 'प्रतीक्षित',
+          subValue: `आज की प्रविष्टि शेष (विगत सत्र औसत: ${sessPct}%)`,
           badge: {
             text: 'आज प्रविष्टि शेष',
             variant: 'warning',
@@ -295,17 +298,18 @@ export const dashboardWidgetRegistry: DynamicWidgetDefinition[] = [
 
       // Current session:
       const served = ctx.scopedStats.mdmServedCount;
+      const eligible = ctx.scopedStats.mdmEligibleCount;
       const menu = ctx.scopedStats.mdmMenuToday;
 
       if (isRecorded) {
         return {
           mainValue: `${served} छात्र`,
-          subValue: `मेनू: ${menu || 'दाल-रोटी, हरी सब्जी'}`,
+          subValue: served > 0 ? `मेनू: ${menu || 'दाल-रोटी, हरी सब्जी'} (${served}/${eligible || served} पात्र)` : 'आज भोजन वितरण नहीं हुआ (0 छात्र)',
           badge: {
-            text: 'वितरित (सत्यापित)',
-            variant: 'success',
+            text: served > 0 ? 'वितरित (सत्यापित)' : 'शून्य वितरण दर्ज',
+            variant: served > 0 ? 'success' : 'warning',
           },
-          isActionRequired: false,
+          isActionRequired: served === 0,
           isEmpty: false,
         };
       }
@@ -408,21 +412,34 @@ export const dashboardWidgetRegistry: DynamicWidgetDefinition[] = [
     accentColor: 'teal',
     isAvailable: () => true,
     computeMetric: (ctx) => {
-      const pct = ctx.scopedStats.facilityCompletenessPct;
-      const available = ctx.scopedStats.availableFacilities;
       const total = ctx.scopedStats.totalFacilities;
+      const available = ctx.scopedStats.availableFacilities;
+      const pct = ctx.scopedStats.facilityCompletenessPct;
       const critical = ctx.scopedStats.criticalNeedFacilities;
+
+      if (total === 0) {
+        return {
+          mainValue: 'प्रतीक्षित',
+          subValue: 'भौतिक अधोसंरचना सर्वेक्षण शेष',
+          badge: {
+            text: 'सर्वेक्षण शेष',
+            variant: 'warning',
+          },
+          isActionRequired: true,
+          isEmpty: true,
+          emptyMessage: 'भौतिक सुविधाएं डेटा अनुपलब्ध',
+        };
+      }
 
       return {
         mainValue: `${pct}% उपलब्ध`,
-        subValue: critical > 0 ? `${critical} सुविधाओं में सुधार आवश्यक` : `सत्यापित: ${available}/${total}`,
+        subValue: critical > 0 ? `${critical} सुविधाओं में सुधार आवश्यक` : `सत्यापित: ${available}/${total} सुविधाएं`,
         badge: {
-          text: critical > 0 ? `${critical} मरम्मत आवश्यक` : 'संतोषजनक',
-          variant: critical > 0 ? 'warning' : 'success',
+          text: critical > 0 ? `${critical} सुधार आवश्यक` : pct === 0 ? 'शून्य सुविधा उपलब्ध' : 'संतोषजनक',
+          variant: critical > 0 ? 'warning' : pct === 0 ? 'danger' : 'success',
         },
-        isActionRequired: critical > 0,
-        isEmpty: total === 0,
-        emptyMessage: 'भौतिक सुविधाएं डेटा अनुपलब्ध',
+        isActionRequired: critical > 0 || pct === 0,
+        isEmpty: false,
       };
     },
   },

@@ -553,10 +553,23 @@ export const useSchoolScope = (options?: UseSchoolScopeOptions) => {
       todayTotalMarkedStudents += rec.totalCount;
     });
 
+    const isPartialAttendance = todayAttendanceRecorded && totalStudents > 0 && todayTotalMarkedStudents < totalStudents;
+    const todayAttendanceStatus: 'NO_RECORD' | 'COMPLETE' | 'PARTIAL' = !todayAttendanceRecorded
+      ? 'NO_RECORD'
+      : isPartialAttendance
+      ? 'PARTIAL'
+      : 'COMPLETE';
+
     const todayAttendancePct =
       todayTotalMarkedStudents > 0
         ? Math.round((todayPresentStudents / todayTotalMarkedStudents) * 100)
         : 0;
+
+    const todayAttendanceStatusLabel = !todayAttendanceRecorded
+      ? 'डेटा प्रविष्टि प्रतीक्षित'
+      : isPartialAttendance
+      ? `${todayAttendancePct}% (आंशिक प्रविष्टि)`
+      : `${todayAttendancePct}% (पूर्ण प्रविष्टि)`;
 
     // Session-wide Attendance calculations (for historical/multi-year session views)
     const sessionStudentAtt = attendance.filter((a) => a.type === 'STUDENT');
@@ -669,6 +682,9 @@ export const useSchoolScope = (options?: UseSchoolScopeOptions) => {
       todayAttendancePct,
       todayPresentStudents,
       todayTotalMarkedStudents,
+      isPartialAttendance,
+      todayAttendanceStatus,
+      todayAttendanceStatusLabel,
       sessionAttendancePct,
       sessionPresentTotal,
       sessionMarkedTotal,
