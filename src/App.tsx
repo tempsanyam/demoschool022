@@ -14,7 +14,6 @@ import { FeatureGuard } from './components/common/FeatureGuard';
 import { SplashScreen } from './components/splash/SplashScreen';
 import { LoginView } from './components/auth/LoginView';
 import { RegisterView } from './components/auth/RegisterView';
-import { MandatoryPasswordChangeView } from './components/auth/MandatoryPasswordChangeView';
 import { Header } from './components/common/Header';
 import { Sidebar } from './components/common/Sidebar';
 import { Footer } from './components/common/Footer';
@@ -416,10 +415,8 @@ const MainAppContent: React.FC = () => {
     );
   }
 
-  // Requirement 2.d: If user must change password on first login, lock the entire app until changed!
-  if (currentUser?.mustChangePassword) {
-    return <MandatoryPasswordChangeView user={currentUser} />;
-  }
+  // Direct Dashboard Navigation: First-login mandatory password change screen has been decommissioned.
+  // Users now navigate directly to their designated dashboard (ADMIN / CAC / SCHOOL) upon successful login.
 
   const handleSelectSchoolFromList = (udise: string) => {
     if (!isUdiseAllowed(udise)) {

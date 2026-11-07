@@ -751,8 +751,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         console.warn('Profile read warning during school login:', e);
       }
 
-      // Check mustChangePassword: true if unset or true on cloud profile
-      const requiresPasswordChange = cloudProfile?.mustChangePassword !== false;
+      // First-login mandatory change screen is decommissioned: retain cloud value if present, default false
+      const requiresPasswordChange = cloudProfile?.mustChangePassword === true;
 
       const authenticatedUser: User = {
         ...baseSchoolUser,
