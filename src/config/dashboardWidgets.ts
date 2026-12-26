@@ -75,14 +75,14 @@ export const dashboardWidgetRegistry: DynamicWidgetDefinition[] = [
     accentColor: 'emerald',
     isAvailable: (ctx) => ctx.isSchoolUser,
     computeMetric: (ctx) => {
-      const type = ctx.currentSchool?.schoolType || 'शासकीय प्राथमिक';
-      const village = ctx.currentSchool?.village || '';
+      const type = (ctx.currentSchool?.schoolType || '').trim();
+      const village = (ctx.currentSchool?.village || '').trim();
       return {
-        mainValue: type,
-        subValue: `ग्राम: ${village} | UDISE: ${ctx.currentSchoolUdise}`,
+        mainValue: type || 'डेटा उपलब्ध नहीं',
+        subValue: `${village ? `ग्राम: ${village} | ` : ''}UDISE: ${ctx.currentSchoolUdise || 'उपलब्ध नहीं'}`,
         badge: {
-          text: 'सत्यापित शाला',
-          variant: 'success',
+          text: ctx.currentSchool ? 'सत्यापित शाला' : 'डेटा प्रतीक्षित',
+          variant: ctx.currentSchool ? 'success' : 'warning',
         },
         isEmpty: !ctx.currentSchool,
         emptyMessage: 'शाला प्रोफ़ाइल अनुपलब्ध',
@@ -174,6 +174,9 @@ export const dashboardWidgetRegistry: DynamicWidgetDefinition[] = [
       const isCurrent = ctx.selectedSessionId === ctx.activeSessionId;
       const isRecorded = ctx.scopedStats.todayAttendanceRecorded;
       const hasSessionAtt = (ctx.scopedStats.sessionMarkedTotal || 0) > 0;
+      const pendingSchools = ctx.scopedStats.attendancePendingSchoolsCount || 0;
+      const holidaySchools = ctx.scopedStats.holidayAttendanceSchoolsCount || 0;
+      const absent = ctx.scopedStats.todayAbsentStudents || 0;
 
       if (!isCurrent) {
         if (hasSessionAtt) {
@@ -190,8 +193,8 @@ export const dashboardWidgetRegistry: DynamicWidgetDefinition[] = [
           };
         }
         return {
-          mainValue: '0%',
-          subValue: `सत्र ${ctx.selectedSessionId} में उपस्थिति दर्ज नहीं है`,
+          mainValue: 'डेटा उपलब्ध नहीं',
+          subValue: `सत्र ${ctx.selectedSessionId} में उपस्थिति रिकॉर्ड नहीं`,
           badge: {
             text: 'अभिलेख शेष',
             variant: 'warning',
@@ -210,24 +213,39 @@ export const dashboardWidgetRegistry: DynamicWidgetDefinition[] = [
       const isPartial = ctx.scopedStats.isPartialAttendance;
 
       if (isRecorded) {
-        const isPartialText = isPartial && totalEnrolled > 0 ? ` (आंशिक: ${marked}/${totalEnrolled})` : '';
+        const pendingSuffix = !ctx.isSchoolUser && pendingSchools > 0 ? ` • ${pendingSchools} स्कूल शेष` : '';
+        const partialSuffix = isPartial && totalEnrolled > 0 ? ` (आंशिक: ${marked}/${totalEnrolled})` : '';
         return {
           mainValue: `${pct}%`,
-          subValue: `उपस्थित: ${present} / ${marked} छात्र${isPartialText}`,
+          subValue: `उपस्थित: ${present} | अनुपस्थित: ${absent}${partialSuffix}${pendingSuffix}`,
           badge: {
-            text: isPartial ? `${pct}% आंशिक दर्ज` : `${pct}% उपस्थिति`,
+            text: isPartial ? `${pct}% आंशिक दर्ज` : `${pct}% पूर्ण दर्ज`,
             variant: isPartial ? 'warning' : pct >= 75 ? 'success' : 'warning',
           },
-          isActionRequired: isPartial,
+          isActionRequired: isPartial || pendingSchools > 0,
+          isEmpty: false,
+        };
+      }
+
+      if (holidaySchools > 0 && holidaySchools >= (ctx.scopedStats.activeSchools || 0)) {
+        return {
+          mainValue: 'अवकाश',
+          subValue: `आज सभी ${holidaySchools} शालाओं में अवकाश घोषित है`,
+          badge: {
+            text: 'अवकाश घोषित',
+            variant: 'info',
+          },
+          isActionRequired: false,
           isEmpty: false,
         };
       }
 
       if (hasSessionAtt) {
         const sessPct = ctx.scopedStats.sessionAttendancePct || 0;
+        const pendingLabel = pendingSchools > 0 ? ` • ${pendingSchools} स्कूल प्रतीक्षित` : '';
         return {
           mainValue: 'प्रतीक्षित',
-          subValue: `आज की प्रविष्टि शेष (विगत सत्र औसत: ${sessPct}%)`,
+          subValue: `आज प्रविष्टि शेष${pendingLabel} (सत्र औसत: ${sessPct}%)`,
           badge: {
             text: 'आज प्रविष्टि शेष',
             variant: 'warning',
@@ -239,7 +257,7 @@ export const dashboardWidgetRegistry: DynamicWidgetDefinition[] = [
 
       return {
         mainValue: 'प्रतीक्षित',
-        subValue: 'आज की उपस्थिति दर्ज नहीं हुई है',
+        subValue: pendingSchools > 0 ? `आज की उपस्थिति शेष (${pendingSchools} स्कूल प्रतीक्षित)` : 'आज की उपस्थिति दर्ज नहीं हुई है',
         badge: {
           text: 'प्रविष्टि शेष',
           variant: 'danger',
@@ -268,7 +286,8 @@ export const dashboardWidgetRegistry: DynamicWidgetDefinition[] = [
     computeMetric: (ctx) => {
       const isCurrent = ctx.selectedSessionId === ctx.activeSessionId;
       const isRecorded = ctx.scopedStats.mdmRecordedToday;
-      const hasSessionMDM = (ctx.scopedStats.sessionMdmServedTotal || 0) > 0;
+      const hasSessionMDM = (ctx.scopedStats.sessionMdmCount || 0) > 0;
+      const pendingSchools = ctx.scopedStats.mdmPendingSchoolsCount || 0;
 
       if (!isCurrent) {
         if (hasSessionMDM) {
@@ -284,8 +303,8 @@ export const dashboardWidgetRegistry: DynamicWidgetDefinition[] = [
           };
         }
         return {
-          mainValue: '0 छात्र',
-          subValue: `सत्र ${ctx.selectedSessionId} में MDM वितरण दर्ज नहीं`,
+          mainValue: 'डेटा उपलब्ध नहीं',
+          subValue: `सत्र ${ctx.selectedSessionId} में MDM वितरण रिकॉर्ड नहीं`,
           badge: {
             text: 'अभिलेख शेष',
             variant: 'warning',
@@ -299,17 +318,20 @@ export const dashboardWidgetRegistry: DynamicWidgetDefinition[] = [
       // Current session:
       const served = ctx.scopedStats.mdmServedCount;
       const eligible = ctx.scopedStats.mdmEligibleCount;
-      const menu = ctx.scopedStats.mdmMenuToday;
+      const menu = (ctx.scopedStats.mdmMenuToday || '').trim();
 
       if (isRecorded) {
+        const eligibleText = eligible > 0 ? `${served}/${eligible} पात्र` : `${served} वितरित (पात्र अघोषित)`;
+        const menuText = menu ? `मेनू: ${menu}` : 'मेनू दर्ज नहीं';
+        const pendingText = !ctx.isSchoolUser && pendingSchools > 0 ? ` • ${pendingSchools} स्कूल शेष` : '';
         return {
           mainValue: `${served} छात्र`,
-          subValue: served > 0 ? `मेनू: ${menu || 'दाल-रोटी, हरी सब्जी'} (${served}/${eligible || served} पात्र)` : 'आज भोजन वितरण नहीं हुआ (0 छात्र)',
+          subValue: served > 0 ? `${menuText} (${eligibleText})${pendingText}` : `आज भोजन वितरण 0 दर्ज${pendingText}`,
           badge: {
-            text: served > 0 ? 'वितरित (सत्यापित)' : 'शून्य वितरण दर्ज',
-            variant: served > 0 ? 'success' : 'warning',
+            text: served > 0 ? (pendingSchools > 0 && !ctx.isSchoolUser ? `${pendingSchools} स्कूल प्रतीक्षित` : 'वितरित (सत्यापित)') : 'शून्य वितरण दर्ज',
+            variant: served > 0 && (pendingSchools === 0 || ctx.isSchoolUser) ? 'success' : 'warning',
           },
-          isActionRequired: served === 0,
+          isActionRequired: served === 0 || (!ctx.isSchoolUser && pendingSchools > 0),
           isEmpty: false,
         };
       }
@@ -317,7 +339,7 @@ export const dashboardWidgetRegistry: DynamicWidgetDefinition[] = [
       if (hasSessionMDM) {
         return {
           mainValue: 'प्रतीक्षित',
-          subValue: 'विगत वितरण सुरक्षित (आज की प्रविष्टि शेष)',
+          subValue: pendingSchools > 0 ? `आज प्रविष्टि शेष (${pendingSchools} स्कूल प्रतीक्षित)` : 'विगत वितरण सुरक्षित (आज की प्रविष्टि शेष)',
           badge: {
             text: 'आज प्रविष्टि शेष',
             variant: 'warning',
@@ -328,14 +350,14 @@ export const dashboardWidgetRegistry: DynamicWidgetDefinition[] = [
       }
 
       return {
-        mainValue: 'प्रविष्टि शेष',
-        subValue: 'आज का MDM वितरण दर्ज करें',
+        mainValue: 'प्रतीक्षित',
+        subValue: pendingSchools > 0 ? `आज का MDM शेष (${pendingSchools} स्कूल प्रतीक्षित)` : 'आज का MDM वितरण दर्ज नहीं',
         badge: {
           text: 'आज शेष',
           variant: 'warning',
         },
         isActionRequired: true,
-        isEmpty: !isRecorded && ctx.scopedStats.totalStudents === 0,
+        isEmpty: true,
         emptyMessage: 'MDM वितरण रिकॉर्ड उपलब्ध नहीं',
       };
     },
@@ -356,18 +378,36 @@ export const dashboardWidgetRegistry: DynamicWidgetDefinition[] = [
       const inProgress = ctx.scopedStats.inProgressWorkCount;
       const overdue = ctx.scopedStats.overdueWorkCount;
       const completed = ctx.scopedStats.completedWorkCount;
+      const upcoming = ctx.scopedStats.upcomingDeadlinesCount || 0;
+      const total = ctx.scopedStats.totalGovernmentWork;
       const activeTotal = pending + inProgress + overdue;
+
+      if (total === 0) {
+        return {
+          mainValue: '0 कार्य',
+          subValue: 'डेटा उपलब्ध नहीं (कोई आदेश दर्ज नहीं)',
+          badge: {
+            text: '0 रिकॉर्ड',
+            variant: 'neutral',
+          },
+          isActionRequired: false,
+          isEmpty: true,
+          emptyMessage: 'कोई शासकीय कार्य पंजीकृत नहीं',
+        };
+      }
 
       return {
         mainValue: `${activeTotal} कार्य`,
-        subValue: overdue > 0 ? `${overdue} अति-लंबित कार्य!` : `पूर्ण: ${completed} कार्य`,
+        subValue:
+          overdue > 0
+            ? `${overdue} अति-लंबित • आगामी 7 दिन: ${upcoming}`
+            : `पूर्ण: ${completed} • आगामी 7 दिन: ${upcoming}`,
         badge: {
-          text: overdue > 0 ? `${overdue} समय-सीमा पार` : `${completed} पूर्ण`,
-          variant: overdue > 0 ? 'danger' : activeTotal > 0 ? 'warning' : 'success',
+          text: overdue > 0 ? `${overdue} समय-सीमा पार` : upcoming > 0 ? `${upcoming} आगामी समय-सीमा` : `${completed} पूर्ण`,
+          variant: overdue > 0 ? 'danger' : upcoming > 0 || activeTotal > 0 ? 'warning' : 'success',
         },
         isActionRequired: overdue > 0 || pending > 0,
-        isEmpty: ctx.scopedStats.totalGovernmentWork === 0,
-        emptyMessage: 'कोई शासकीय कार्य पंजीकृत नहीं',
+        isEmpty: false,
       };
     },
   },
@@ -414,13 +454,16 @@ export const dashboardWidgetRegistry: DynamicWidgetDefinition[] = [
     computeMetric: (ctx) => {
       const total = ctx.scopedStats.totalFacilities;
       const available = ctx.scopedStats.availableFacilities;
+      const unavailable = ctx.scopedStats.unavailableFacilities || 0;
+      const unknown = ctx.scopedStats.unknownFacilities || 0;
+      const answered = ctx.scopedStats.answeredFacilities ?? (available + unavailable);
       const pct = ctx.scopedStats.facilityCompletenessPct;
       const critical = ctx.scopedStats.criticalNeedFacilities;
 
-      if (total === 0) {
+      if (total === 0 || answered === 0) {
         return {
           mainValue: 'प्रतीक्षित',
-          subValue: 'भौतिक अधोसंरचना सर्वेक्षण शेष',
+          subValue: total === 0 ? 'डेटा उपलब्ध नहीं (सर्वेक्षण शेष)' : `${total} मदें उत्तर प्रतीक्षित (UNKNOWN)`,
           badge: {
             text: 'सर्वेक्षण शेष',
             variant: 'warning',
@@ -431,14 +474,15 @@ export const dashboardWidgetRegistry: DynamicWidgetDefinition[] = [
         };
       }
 
+      const unknownNote = unknown > 0 ? ` • ${unknown} अनुत्तरित` : '';
       return {
         mainValue: `${pct}% उपलब्ध`,
-        subValue: critical > 0 ? `${critical} सुविधाओं में सुधार आवश्यक` : `सत्यापित: ${available}/${total} सुविधाएं`,
+        subValue: `उपलब्ध: ${available} | नहीं (NO): ${unavailable}${unknownNote}`,
         badge: {
-          text: critical > 0 ? `${critical} सुधार आवश्यक` : pct === 0 ? 'शून्य सुविधा उपलब्ध' : 'संतोषजनक',
+          text: critical > 0 ? `${critical} सुधार/अनुपलब्ध` : pct === 0 ? 'शून्य सुविधा उपलब्ध' : 'सत्यापित',
           variant: critical > 0 ? 'warning' : pct === 0 ? 'danger' : 'success',
         },
-        isActionRequired: critical > 0 || pct === 0,
+        isActionRequired: critical > 0 || unknown > 0 || pct === 0,
         isEmpty: false,
       };
     },

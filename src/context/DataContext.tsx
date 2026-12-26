@@ -1,4 +1,5 @@
 import React, { createContext, useContext, useState, useEffect, useMemo, useRef } from 'react';
+import { getTodayIST, addDaysIST, isValidIsoDate } from '../utils/dateUtils';
 import {
   School,
   Student,
@@ -339,24 +340,31 @@ interface DataContextType {
     otherStaff: number;
     todayAttendancePct: number;
     todayPresentStudents: number;
+    todayAbsentStudents: number;
     todayTotalMarkedStudents: number;
+    attendancePendingSchoolsCount: number;
     isTodayAttendanceMarked: boolean;
     isPartialAttendance: boolean;
     todayAttendanceStatus: 'NO_RECORD' | 'COMPLETE' | 'PARTIAL';
     todayAttendanceStatusLabel: string;
     mdmServedCount: number;
     mdmEligibleCount: number;
+    mdmPendingSchoolsCount: number;
     isTodayMdmEntered: boolean;
     mdmStatusLabel: string;
     pendingWorkCount: number;
     inProgressWorkCount: number;
     completedWorkCount: number;
     overdueWorkCount: number;
+    upcomingDeadlinesCount: number;
     totalComplaints: number;
     pendingComplaints: number;
     resolvedComplaints: number;
     dataCompletenessPct: number;
     facilityAvailableCount: number;
+    facilityUnavailableCount: number;
+    facilityUnknownCount: number;
+    facilityAnsweredCount: number;
     facilityTotalCount: number;
     isFacilitiesDataAvailable: boolean;
   };
@@ -2395,41 +2403,58 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
     const inactiveSchoolsCount = inactiveSchools.length;
 
     const totalStudents = scopedStudents.length;
-    const boys = scopedStudents.filter((s) => s.gender === 'बालक').length;
-    const girls = scopedStudents.filter((s) => s.gender === 'बालिका').length;
+    const boys = scopedStudents.filter((s) => s.gender === 'बालक' || s.gender === 'MALE').length;
+    const girls = scopedStudents.filter((s) => s.gender === 'बालिका' || s.gender === 'FEMALE').length;
 
     const sc = scopedStudents.filter((s) => s.category === 'SC').length;
     const st = scopedStudents.filter((s) => s.category === 'ST').length;
     const obc = scopedStudents.filter((s) => s.category === 'OBC').length;
-    const general = scopedStudents.filter((s) => s.category === 'GENERAL').length;
-    const cwsn = scopedStudents.filter((s) => s.isCwsn).length;
+    const general = scopedStudents.filter((s) => s.category === 'GENERAL' || s.category === 'EWS').length;
+    const cwsn = scopedStudents.filter((s) => Boolean(s.isCwsn)).length;
 
     const totalStaff = scopedStaff.length;
-    const principals = scopedStaff.filter((s) => s.designation === 'प्रधानाध्यापक').length;
-    const teachers = scopedStaff.filter(
-      (s) =>
-        s.designation === 'उच्च श्रेणी शिक्षक' ||
-        s.designation === 'माध्यमिक शिक्षक' ||
-        s.designation === 'प्राथमिक शिक्षक' ||
-        s.designation === 'अतिथि शिक्षक'
+    const principals = scopedStaff.filter(
+      (s) => s.designation === 'प्रधानाध्यापक' || s.designation === 'प्राचार्य'
     ).length;
-    const rasoiya = scopedStaff.filter((s) => s.designation === 'रसोइया').length;
-    const otherStaff = totalStaff - (principals + teachers + rasoiya);
+    const teachers = scopedStaff.filter((s) => (s.designation || '').includes('शिक्षक')).length;
+    const rasoiyaFromStaff = scopedStaff.filter((s) => s.designation === 'रसोइया').length;
+    const rasoiyaCount = scopedRasoiya.length > 0 ? scopedRasoiya.length : rasoiyaFromStaff;
+    const otherStaff = Math.max(0, totalStaff - (principals + teachers + rasoiyaFromStaff));
 
-    // Attendance calculation for today
-    const today = new Date().toISOString().split('T')[0];
+    // Attendance calculation for today (IST)
+    const today = getTodayIST();
     const todayAtt = scopedAttendance.filter((a) => a.type === 'STUDENT' && a.date === today);
+    const holidaySchoolsSet = new Set<string>();
+    const markedSchoolsSet = new Set<string>();
     let todayTotalMarked = 0;
     let todayPresent = 0;
+    let todayAbsent = 0;
     todayAtt.forEach((rec) => {
-      todayTotalMarked += rec.totalCount;
-      todayPresent += rec.presentCount;
+      if (rec.isHoliday) {
+        if (rec.schoolUdise) holidaySchoolsSet.add(rec.schoolUdise);
+        return;
+      }
+      if (rec.schoolUdise) markedSchoolsSet.add(rec.schoolUdise);
+      const marked = Number(rec.totalCount) || 0;
+      const present = Number(rec.presentCount) || 0;
+      const absent =
+        typeof rec.absentCount === 'number' && !Number.isNaN(rec.absentCount)
+          ? rec.absentCount
+          : Math.max(0, marked - present);
+      todayTotalMarked += marked;
+      todayPresent += present;
+      todayAbsent += absent;
     });
 
-    const isTodayAttendanceMarked = todayTotalMarked > 0;
-    const isPartialAttendance = isTodayAttendanceMarked && totalStudents > 0 && todayTotalMarked < totalStudents;
+    const operationalSchoolsToday = Math.max(0, activeSchoolsCount - holidaySchoolsSet.size);
+    const attendancePendingSchoolsCount = Math.max(0, operationalSchoolsToday - markedSchoolsSet.size);
+    const isTodayAttendanceMarked = markedSchoolsSet.size > 0 || todayTotalMarked > 0;
+    const isPartialAttendance =
+      isTodayAttendanceMarked &&
+      ((totalStudents > 0 && todayTotalMarked < totalStudents) ||
+        (operationalSchoolsToday > 1 && markedSchoolsSet.size < operationalSchoolsToday));
     const todayAttendancePct =
-      isTodayAttendanceMarked
+      todayTotalMarked > 0
         ? Math.round((todayPresent / todayTotalMarked) * 100)
         : 0;
 
@@ -2440,20 +2465,25 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
       : 'COMPLETE';
 
     const todayAttendanceStatusLabel = !isTodayAttendanceMarked
-      ? 'डेटा प्रविष्टि प्रतीक्षित'
+      ? holidaySchoolsSet.size > 0 && activeSchoolsCount === holidaySchoolsSet.size
+        ? 'अवकाश घोषित'
+        : 'डेटा प्रविष्टि प्रतीक्षित'
       : isPartialAttendance
       ? `${todayAttendancePct}% (आंशिक प्रविष्टि: ${todayTotalMarked}/${totalStudents})`
       : `${todayAttendancePct}% (पूर्ण प्रविष्टि: ${todayPresent}/${todayTotalMarked})`;
 
-    // MDM stats
+    // MDM stats (valid zero-served record is preserved as 0, never treated as missing)
     const todayMdm = scopedMDM.filter((m) => m.date === today);
     const isTodayMdmEntered = todayMdm.length > 0;
+    const mdmMarkedSchoolsSet = new Set<string>();
     let mdmServed = 0;
     let mdmEligible = 0;
     todayMdm.forEach((m) => {
-      mdmServed += m.mealsServed;
-      mdmEligible += m.eligibleStudents;
+      if (m.schoolUdise) mdmMarkedSchoolsSet.add(m.schoolUdise);
+      mdmServed += Number(m.mealsServed) || 0;
+      mdmEligible += Number(m.eligibleStudents) || 0;
     });
+    const mdmPendingSchoolsCount = Math.max(0, operationalSchoolsToday - mdmMarkedSchoolsSet.size);
 
     const mdmStatusLabel =
       isTodayMdmEntered
@@ -2462,11 +2492,34 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
           : 'शून्य वितरण दर्ज (0 छात्र)'
         : 'डेटा प्रविष्टि प्रतीक्षित';
 
-    // Govt Work stats
-    const pendingWorkCount = scopedWork.filter((w) => w.status === 'PENDING').length;
-    const inProgressWorkCount = scopedWork.filter((w) => w.status === 'IN_PROGRESS').length;
-    const completedWorkCount = scopedWork.filter((w) => w.status === 'COMPLETED').length;
-    const overdueWorkCount = scopedWork.filter((w) => w.status === 'OVERDUE').length;
+    // Govt Work stats (dynamic overdue & upcoming 7-day deadlines)
+    const upcomingCutoff = addDaysIST(today, 7);
+    let pendingWorkCount = 0;
+    let inProgressWorkCount = 0;
+    let completedWorkCount = 0;
+    let overdueWorkCount = 0;
+    let upcomingDeadlinesCount = 0;
+
+    scopedWork.forEach((w) => {
+      const due = (w.dueDate || '').trim();
+      const isPastDue = isValidIsoDate(due) && due < today;
+      const isUpcoming = isValidIsoDate(due) && due >= today && due <= upcomingCutoff;
+
+      if (w.status === 'COMPLETED') {
+        completedWorkCount++;
+        return;
+      }
+      if (isUpcoming) {
+        upcomingDeadlinesCount++;
+      }
+      if (w.status === 'OVERDUE' || isPastDue) {
+        overdueWorkCount++;
+      } else if (w.status === 'IN_PROGRESS') {
+        inProgressWorkCount++;
+      } else {
+        pendingWorkCount++;
+      }
+    });
 
     // Complaints stats
     const totalComplaints = scopedComplaints.length;
@@ -2474,12 +2527,15 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
     const resolvedComplaints = scopedComplaints.filter((c) => c.status === 'RESOLVED').length;
 
     // Facilities calculations:
-    // available === 'YES' represents verified available infrastructure
+    // Strictly separates YES (available), NO (valid answer: unavailable), and UNKNOWN (missing answer)
     const facilityAvailableCount = scopedFacilities.filter((f) => f.available === 'YES').length;
+    const facilityUnavailableCount = scopedFacilities.filter((f) => f.available === 'NO').length;
+    const facilityUnknownCount = scopedFacilities.filter((f) => !f.available || f.available === 'UNKNOWN').length;
+    const facilityAnsweredCount = facilityAvailableCount + facilityUnavailableCount;
     const facilityTotalCount = scopedFacilities.length;
-    const isFacilitiesDataAvailable = facilityTotalCount > 0;
+    const isFacilitiesDataAvailable = facilityAnsweredCount > 0;
     const dataCompletenessPct =
-      isFacilitiesDataAvailable ? Math.round((facilityAvailableCount / facilityTotalCount) * 100) : 0;
+      isFacilitiesDataAvailable ? Math.round((facilityAvailableCount / facilityAnsweredCount) * 100) : 0;
 
     return {
       totalSchools,
@@ -2496,32 +2552,39 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
       totalStaff,
       principals,
       teachers,
-      rasoiya,
+      rasoiya: rasoiyaCount,
       otherStaff,
       todayAttendancePct,
       todayPresentStudents: todayPresent,
+      todayAbsentStudents: todayAbsent,
       todayTotalMarkedStudents: todayTotalMarked,
+      attendancePendingSchoolsCount,
       isTodayAttendanceMarked,
       isPartialAttendance,
       todayAttendanceStatus,
       todayAttendanceStatusLabel,
       mdmServedCount: mdmServed,
       mdmEligibleCount: mdmEligible,
+      mdmPendingSchoolsCount,
       isTodayMdmEntered,
       mdmStatusLabel,
       pendingWorkCount,
       inProgressWorkCount,
       completedWorkCount,
       overdueWorkCount,
+      upcomingDeadlinesCount,
       totalComplaints,
       pendingComplaints,
       resolvedComplaints,
       dataCompletenessPct,
       facilityAvailableCount,
+      facilityUnavailableCount,
+      facilityUnknownCount,
+      facilityAnsweredCount,
       facilityTotalCount,
       isFacilitiesDataAvailable,
     };
-  }, [scopedSchools, scopedStudents, scopedStaff, scopedFacilities, scopedAttendance, scopedMDM, scopedWork, scopedComplaints]);
+  }, [scopedSchools, inactiveSchools.length, scopedStudents, scopedStaff, scopedRasoiya.length, scopedFacilities, scopedAttendance, scopedMDM, scopedWork, scopedComplaints]);
 
   // ==========================================
   // SERVER-SIDE SIMULATION & ACCESS CONTROLLERS

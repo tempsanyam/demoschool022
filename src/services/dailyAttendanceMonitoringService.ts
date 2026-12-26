@@ -381,7 +381,7 @@ export function getDailyAttendanceMonitoring(
           studentPresent = sumPresent;
           studentAbsent = sumAbsent;
           const baseCount = sumTotal > 0 ? sumTotal : registeredStudentCount;
-          studentPercentage = baseCount > 0 ? Math.round((sumPresent / baseCount) * 100) : 0;
+          studentPercentage = baseCount > 0 ? Math.round((sumPresent / baseCount) * 100) : null;
 
           // Add to global totals only for valid submissions
           globalStudentRegistered += registeredStudentCount > 0 ? registeredStudentCount : sumTotal;
@@ -706,9 +706,9 @@ export function getDailyAttendanceMonitoring(
     });
   }
 
-  // Calculate global percentages strictly: Total Present ÷ Total Registered × 100
+  // Calculate global percentages strictly: return null if zero valid submissions exist (avoid misleading 0%)
   const globalStudentPct =
-    globalStudentRegistered > 0
+    studentSubmittedSchoolsCount > 0 && globalStudentRegistered > 0
       ? Math.round((globalStudentPresent / globalStudentRegistered) * 100)
       : null;
 

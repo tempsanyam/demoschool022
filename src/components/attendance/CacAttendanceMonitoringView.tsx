@@ -36,6 +36,7 @@ import {
 import { SchoolAttendanceDetailModal } from './SchoolAttendanceDetailModal';
 import { triggerPrint } from '../../utils/printUtils';
 import { exportToExcel, ExportDataPayload } from '../../utils/exportUtils';
+import { getTodayIST } from '../../utils/dateUtils';
 
 type MonitoringTab = 'COMBINED' | 'STUDENT' | 'STAFF' | 'RASOIYA';
 type LowAttendanceRange = 'ALL' | 'ABOVE_90' | '75_89' | '50_74' | 'BELOW_50';
@@ -58,7 +59,7 @@ export const CacAttendanceMonitoringView: React.FC = () => {
   // Role Access Guard: Only CAC and ADMIN can access the CAC Monitoring Module
   const isAuthorized = currentUser?.role === 'CAC' || currentUser?.role === 'ADMIN';
 
-  const today = new Date().toISOString().split('T')[0];
+  const today = getTodayIST();
   const [selectedDate, setSelectedDate] = useState(today);
   const [activeTab, setActiveTab] = useState<MonitoringTab>('COMBINED');
 

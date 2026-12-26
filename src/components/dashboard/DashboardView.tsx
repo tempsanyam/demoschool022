@@ -24,6 +24,7 @@ import { getActiveDashboardWidgets } from '../../config/dashboardWidgets';
 import { DashboardWidgetCard } from './DashboardWidgetCard';
 import { PendingActionsCard } from './PendingActionsCard';
 import { AuditRecentActivityCard } from './AuditRecentActivityCard';
+import { DataCompletenessCard } from './DataCompletenessCard';
 
 interface DashboardViewProps {
   onNavigate: (viewId: string) => void;
@@ -39,21 +40,19 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
   onSelectSchool,
 }) => {
   const scope = useSchoolScope();
-  const { selectedSessionId } = useData();
+  const { selectedSessionId, cloudSyncStatus, lastCloudSyncAt } = useData();
   const { isFeatureEnabled, isRouteEnabled } = useFeatureControl();
   const [isRefreshing, setIsRefreshing] = useState(false);
-  const [lastRefreshTime, setLastRefreshTime] = useState<string>(() =>
-    new Date().toLocaleTimeString('hi-IN', { hour: '2-digit', minute: '2-digit', second: '2-digit' })
-  );
+
+  const formattedLastSync = lastCloudSyncAt
+    ? lastCloudSyncAt.toLocaleTimeString('hi-IN', { hour: '2-digit', minute: '2-digit', second: '2-digit' })
+    : 'प्रतीक्षित';
 
   const handleManualRefresh = () => {
     setIsRefreshing(true);
     setTimeout(() => {
-      setLastRefreshTime(
-        new Date().toLocaleTimeString('hi-IN', { hour: '2-digit', minute: '2-digit', second: '2-digit' })
-      );
       setIsRefreshing(false);
-    }, 450);
+    }, 300);
   };
 
   const coreWidgets = getActiveDashboardWidgets(scope, 'CORE_METRIC');
@@ -94,7 +93,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
               {institutionConfig.institutionName} ({institutionConfig.district})
             </h1>
             <p className="text-emerald-200 text-xs sm:text-sm mt-1 max-w-2xl leading-relaxed">
-              विकास खंड {institutionConfig.block} अंतर्गत कुल {scope.schools.length} शासकीय विद्यालयों की वास्तविक समय शैक्षणिक, भौतिक एवं प्रशासनिक निगरानी प्रणाली
+              विकास खंड {institutionConfig.block} अंतर्गत कुल {scope.scopedStats.activeSchools} चयनित सक्रिय विद्यालयों की वास्तविक समय शैक्षणिक, भौतिक एवं प्रशासनिक निगरानी प्रणाली
             </p>
           </div>
 
@@ -119,19 +118,37 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
         </div>
       )}
 
-      {/* 2. Live Sync & Refresh Bar */}
+      {/* 2. Live Firestore Data Sync Status Bar (Real State Only) */}
       <div className="flex items-center justify-between bg-white dark:bg-[#17211C] px-4 py-2.5 rounded-xl border border-[#DDE7E2] dark:border-[#2B3933] text-xs">
         <div className="flex items-center gap-2 text-gray-600 dark:text-gray-300">
           <span className="relative flex h-2.5 w-2.5">
-            <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
-            <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-[#0B6B4B]"></span>
+            {cloudSyncStatus === 'synced' && (
+              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
+            )}
+            <span
+              className={`relative inline-flex rounded-full h-2.5 w-2.5 ${
+                cloudSyncStatus === 'synced'
+                  ? 'bg-[#0B6B4B]'
+                  : cloudSyncStatus === 'syncing'
+                  ? 'bg-amber-500'
+                  : cloudSyncStatus === 'error'
+                  ? 'bg-rose-600'
+                  : 'bg-gray-400'
+              }`}
+            ></span>
           </span>
           <span className="font-semibold text-gray-800 dark:text-gray-200">
-            वास्तविक समय डेटा सिंक सक्रिय
+            {cloudSyncStatus === 'synced'
+              ? 'Firestore डेटा सिंक पूर्ण'
+              : cloudSyncStatus === 'syncing'
+              ? 'Firestore से डेटा सिंक हो रहा है...'
+              : cloudSyncStatus === 'offline'
+              ? 'ऑफ़लाइन (कैश डेटा प्रदर्शित)'
+              : 'डेटा सिंक त्रुटि'}
           </span>
           <span className="text-gray-400 hidden sm:inline">•</span>
           <span className="text-gray-500 dark:text-gray-400 hidden sm:inline">
-            अंतिम अद्यतन: {lastRefreshTime}
+            अंतिम सिंक: {formattedLastSync}
           </span>
         </div>
 
@@ -139,10 +156,10 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
           onClick={handleManualRefresh}
           disabled={isRefreshing}
           className="flex items-center gap-1.5 text-xs font-bold text-[#0B6B4B] dark:text-emerald-400 hover:bg-emerald-50 dark:hover:bg-emerald-950/40 px-3 py-1.5 rounded-lg border border-emerald-200 dark:border-emerald-800/80 transition-all cursor-pointer"
-          title="डेटा पुनः ताज़ा करें"
+          title="स्थिति जांचें"
         >
-          <RefreshCw className={`w-3.5 h-3.5 ${isRefreshing ? 'animate-spin' : ''}`} />
-          <span>{isRefreshing ? 'सिंक हो रहा है...' : 'ताज़ा करें'}</span>
+          <RefreshCw className={`w-3.5 h-3.5 ${isRefreshing || cloudSyncStatus === 'syncing' ? 'animate-spin' : ''}`} />
+          <span>{isRefreshing ? 'जांच जारी...' : 'रिफ्रेश स्थिति'}</span>
         </button>
       </div>
 
@@ -203,7 +220,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
 
             {scope.scopedStats.totalStudents === 0 ? (
               <div className="py-12 text-center text-xs text-gray-400 dark:text-gray-500">
-                अभी कोई विद्यार्थी दर्ज नहीं है
+                डेटा उपलब्ध नहीं — अभी कोई विद्यार्थी दर्ज नहीं है
               </div>
             ) : (
               <div className="mt-4 space-y-3">
@@ -211,8 +228,10 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                   { label: 'अनुसूचित जाति (SC)', count: scope.scopedStats.sc, color: 'bg-emerald-600' },
                   { label: 'अनुसूचित जनजाति (ST)', count: scope.scopedStats.st, color: 'bg-blue-600' },
                   { label: 'अन्य पिछड़ा वर्ग (OBC)', count: scope.scopedStats.obc, color: 'bg-amber-500' },
-                  { label: 'सामान्य (General)', count: scope.scopedStats.general, color: 'bg-purple-600' },
-                  { label: 'दिव्यांग विद्यार्थी (CWSN)', count: scope.scopedStats.cwsn, color: 'bg-rose-500' },
+                  { label: 'सामान्य (General/EWS)', count: scope.scopedStats.general, color: 'bg-purple-600' },
+                  ...(scope.scopedStats.uncategorizedStudents > 0
+                    ? [{ label: 'वर्ग अघोषित (Missing)', count: scope.scopedStats.uncategorizedStudents, color: 'bg-gray-400' }]
+                    : []),
                 ].map((cat, idx) => {
                   const pct =
                     scope.scopedStats.totalStudents > 0
@@ -232,6 +251,14 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                     </div>
                   );
                 })}
+                <div className="pt-2 mt-2 border-t border-dashed border-gray-200 dark:border-gray-700 space-y-1">
+                  <div className="flex justify-between text-xs font-semibold">
+                    <span className="text-rose-700 dark:text-rose-300">दिव्यांग विद्यार्थी (CWSN — पृथक सूचकांक)</span>
+                    <span className="text-rose-800 dark:text-rose-200 font-mono">
+                      {scope.scopedStats.cwsn} ({Math.round((scope.scopedStats.cwsn / scope.scopedStats.totalStudents) * 100)}%)
+                    </span>
+                  </div>
+                </div>
               </div>
             )}
           </div>
@@ -260,6 +287,16 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
           />
         )}
       </div>
+
+      {/* 5b. SCHOOL DATA COMPLETENESS CARD */}
+      <DataCompletenessCard
+        percentage={scope.dataCompleteness.percentage}
+        status={scope.dataCompleteness.status}
+        passedCount={scope.dataCompleteness.passedCount}
+        totalCount={scope.dataCompleteness.totalCount}
+        pillars={scope.dataCompleteness.pillars}
+        onNavigate={onNavigate}
+      />
 
       {/* 6. LOWER WORKSPACE: QUICK ACTIONS & RECENT AUDIT TRAIL */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-5 sm:gap-6">

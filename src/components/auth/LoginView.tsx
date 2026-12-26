@@ -81,6 +81,7 @@ export const LoginView: React.FC<LoginViewProps> = ({ onLoginSuccess }) => {
   // Client-side quick validation and login dispatch
   const handleLogin = (e?: React.FormEvent) => {
     if (e) e.preventDefault();
+    if (loading) return;
     setErrorMessage('');
 
     const cleanId = identifier.trim();
@@ -191,10 +192,10 @@ export const LoginView: React.FC<LoginViewProps> = ({ onLoginSuccess }) => {
             <div className="bg-[#EAF6F0] dark:bg-[#0C1E17] border-b border-[#DDE7E2] dark:border-[#263930] px-6 py-2.5 text-center">
               <div className="text-xs font-bold text-[#0B6B4B] dark:text-emerald-300 flex items-center justify-center gap-1.5">
                 <Shield className="w-4 h-4 text-[#0B6B4B] dark:text-emerald-400" />
-                <span>प्रशासकीय लॉगिन पोर्टल (Admin & CAC Secure Login)</span>
+                <span>एकीकृत शासकीय लॉगिन पोर्टल (Unified Official Portal)</span>
               </div>
               <p className="text-[10.5px] text-gray-600 dark:text-gray-400 mt-0.5">
-                केवल मुख्य व्यवस्थापक (Admin) एवं 2 जन शिक्षक (CAC 1 व CAC 2) अधिकृत हैं।
+                मुख्य व्यवस्थापक (Admin), जन शिक्षक (CAC) एवं संकुल की समस्त 37 शालाएं (School Login)
               </p>
             </div>
 
